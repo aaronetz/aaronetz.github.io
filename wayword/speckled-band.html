@@ -553,15 +553,13 @@ function draw(from = Infinity) {
 }
 
 const glide = ()                 => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
-/** A new scene starts at the top. Within a scene, only as much is scrolled as it takes to see the reply. */
+/** Brings the reply into view, but never scrolls past its first line. A new scene, or a reply longer than the screen, starts at the top. */
 function follow() {
   const fresh = [...page.querySelectorAll             (".new")];
   if (!fresh.length) return;
-  const title = fresh.find((e) => e.tagName === "H2");
-  const first = fresh[0].getBoundingClientRect(), last = fresh[fresh.length - 1].getBoundingClientRect(), room = innerHeight - 90;
-  // What was just done stays in view above a new scene, unless that would push the scene itself out of sight.
-  const top = title && title.getBoundingClientRect().top - first.top > room * 0.5 ? title.getBoundingClientRect().top - 16 : title || last.bottom - first.top > room ? first.top - 16 : Math.max(0, last.bottom - room);
-  scrollBy({ top, behavior: glide() });
+  const top = fresh[0].getBoundingClientRect().top, bottom = fresh[fresh.length - 1].getBoundingClientRect().bottom, room = innerHeight - 90;
+  const whole = bottom - top <= room && !fresh.some((e) => e.tagName === "H2");
+  scrollBy({ top: whole ? Math.max(0, bottom - room) : top - 16, behavior: glide() });
 }
 
 /** The nearest link that is out of view, above or below. */
