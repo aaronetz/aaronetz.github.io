@@ -437,7 +437,9 @@ class Engine {
     const { flags, blocks, exit } = this.tell(state, moves.flatMap((m) => m.reply));
     const next        = { ...state, flags, used: [...new Set([...state.used, ...moves.map((m) => m.id)])] };
     if (exit) return this.go(next, exit, blocks);
-    return moves[0].when ? this.happen({ ...next, turns: next.turns + 1 }, blocks) : { state: next, blocks };
+    if (!moves[0].when) return { state: next, blocks };
+    const later = { ...next, turns: next.turns + 1 }, before = this.open(state);
+    return this.happen(later, blocks, this.open(later).some((m) => !before.includes(m)));
   }
 
   /** What some paragraphs say and do. They happen at once, so their order is only the order they are shown in. */
@@ -460,9 +462,12 @@ class Engine {
     return this.enter(state, goto , blocks, passed);
   }
 
-  /** Whatever is due by itself happens. What was due first goes first, and the rest waits for the next time. */
-          happen(state       , blocks         )       {
-    const due = this.upcoming(state).filter((m) => !m.when && state.turns >= m.after), first = Math.min(...due.map((m) => m.after));
+  /**
+   * Whatever is due by itself happens. What was due first goes first, and the rest waits for the next time. So does what
+   * leads away, if a choice has just `opened`: it would be gone before the player has seen it.
+   */
+          happen(state       , blocks         , opened = false)       {
+    const due = this.upcoming(state).filter((m) => !m.when && state.turns >= m.after && !(opened && m.reply.some((p) => p.goto && meets(p.needs, state.flags)))), first = Math.min(...due.map((m) => m.after));
     if (!due.length) return { state, blocks };
     const then = this.apply(state, ...due.filter((m) => m.after === first));
     return { state: then.state, blocks: [...blocks, ...then.blocks] };
