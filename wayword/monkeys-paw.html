@@ -67,9 +67,11 @@ form { position: absolute; inset: 100% 0 auto; max-width: 38rem; margin: 0 auto;
 form input { flex: 1; min-width: 0; padding: .5rem .7rem; font: 1rem system-ui, sans-serif; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 7px; }
 .choices, .turn { clear: both; }
 .choices { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.75rem 0 0; }
+.restart { justify-content: center; }
 .choices button { min-height: 44px; padding: .4rem .85rem; text-align: left; font: inherit; font-size: 1rem; line-height: 1.3; color: var(--link); background: var(--card); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
 .choices button:hover { background: var(--hover); border-color: var(--link); }
-.turn { display: block; margin: 2rem 0 0 auto; min-height: 44px; padding: .4rem 0 .4rem 1rem; text-align: right; font: inherit; font-weight: 600; color: var(--link); background: none; border: 0; border-radius: 7px; cursor: pointer; }
+.hint { text-align: center; color: var(--faint); font-size: 1rem; font-style: italic; margin-top: -1rem; }
+.turn { display: block; width: fit-content; margin: 2rem 0 0 auto; min-height: 44px; padding: .4rem 0 .4rem 1rem; text-align: right; font: inherit; font-weight: 600; color: var(--link); background: none; border: 0; border-radius: 7px; text-decoration: none; cursor: pointer; }
 .turn::after { content: " ›" / ""; }
 .turn:hover { text-decoration: underline; text-underline-offset: .18em; }
 </style>
@@ -78,7 +80,7 @@ form input { flex: 1; min-width: 0; padding: .5rem .7rem; font: 1rem system-ui, 
 <header>
 <div>
 <button id="open" aria-label="Menu" title="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M2 4.5h16M2 10h16M2 15.5h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-<div id="menu" hidden><button id="undo" disabled>Undo last choice</button><button id="again">Restart story</button><button id="note" hidden>Note</button><a href="index.html">All stories</a></div>
+<div id="menu" hidden><button id="undo" disabled>Undo last choice</button><button id="from" disabled>Begin again from this page</button><button id="again">Begin again</button><button id="note" hidden>Note</button><a href="index.html">All stories</a></div>
 <div id="place" aria-hidden="true"><small></small><b></b></div>
 <nav aria-label="Pages"><button id="back" aria-label="Previous page" title="Previous page">‹</button><button id="forward" aria-label="Next page" title="Next page">›</button><button id="latest" aria-label="Latest page" title="Latest page">»</button></nav>
 </div>
@@ -119,6 +121,9 @@ const STORY = {"name":"monkeys-paw","text":"# The Monkey's Paw\n\n*Adapted from 
  *   [set a]              remember this, for any [if a]
  *   [goto Scene]         go there, once all of the block has been read
  *   [end Name: What the player did]   end the story. The front page lists the endings that were found
+ *   [next The story goes on behind the door.]   with an "end", or right below it: in a book of several episodes, this ending opens
+ *                        the next one. The sentence is shown at all other endings, so that the player knows what to look
+ *                        for. If several endings open the next episode, only one has the sentence, and the rest just [next]
  *
  * The order of paragraphs and blocks is only the order they are shown in. When a block happens, all of its paragraphs whose
  * conditions hold at that moment happen at once.
@@ -128,7 +133,7 @@ const STORY = {"name":"monkeys-paw","text":"# The Monkey's Paw\n\n*Adapted from 
                                                                                         
                                                         
 /** Only shown to those who have found it. */
-                                                           
+                                                                                          
 /** A step in what happens: a picture or some text, when it applies, and what it does. */
                                                                                                                                                                        
                                                                          
@@ -167,7 +172,7 @@ class StoryError extends Error {
   }
 }
 
-const COMMANDS = ["do:", "after", "if", "again", "image", "set", "goto", "end"];
+const COMMANDS = ["do:", "after", "if", "again", "image", "set", "goto", "end", "next"];
                                                
 
 /** The commands on a line, or undefined if it is text. */
@@ -267,8 +272,8 @@ function parseScene(name        , lines          , at        , problems         
     const get = (n        ) => commands.filter((c) => c.name === n).map((c) => c.value), has = (...n          ) => commands.some((c) => n.includes(c.name));
     const unknown = commands.find((c) => !COMMANDS.includes(c.name));
     if (unknown) return wrong(line, `there is no command "${unknown.name}". There are: ${COMMANDS.join(", ")}.`);
-    if (has("set", "goto", "end")) {
-      if (has("do:", "after", "if", "again")) return wrong(line, "set, goto and end go below the text, and conditions above it, so they cannot share a line.");
+    if (has("set", "goto", "end", "next")) {
+      if (has("do:", "after", "if", "again")) return wrong(line, "set, goto, end and next go below the text, and conditions above it, so they cannot share a line.");
       open ??= begin(line);
       const sets = get("set"), bad = sets.find((f) => !isFlag(f));
       if (bad !== undefined) wrong(line, `[set ...] has one name, in one word: [set key]. For two, write [set key][set lamp]. Found: ${bad}`);
@@ -280,6 +285,11 @@ function parseScene(name        , lines          , at        , problems         
         const [, called, description] = ends[0].match(/^([^:]+?)\s*:\s*(.+)$/) ?? [];
         if (called) open.ending ??= { name: called, description };
         else wrong(line, "an ending has a name, and says what the player did: [end Home Again: You turned back at the gate.].");
+      }
+      if (has("next")) {
+        const [hint] = get("next");
+        if (open.ending) open.ending = { ...open.ending, next: true, ...(hint && { hint }) };
+        else if (!ends.length) wrong(line, "[next] goes with an ending, on the same line or right below it: [end Home Again: You turned back at the gate.][next].");
       }
       return;
     }
@@ -353,7 +363,18 @@ function missing(scenes                    )           {
     ...[...all.flatMap((s) => s.moves), ...paragraphs].flatMap(({ needs, line }) => needs.flatMap((n) => n.flags).filter((f) => !set.has(f)).map((f) => `Line ${line}: needs "${f}", but nothing has [set ${f}].`)),
     ...paragraphs.filter((p) => p.goto && p.goto !== THE_END && !scenes.has(p.goto)).map((p) => `Line ${p.line}: there is no scene called "${p.goto}".`),
     ...paragraphs.filter((p) => p.ending && endingsOf(scenes).some((e) => e.name === p.ending .name && e.description !== p.ending .description)).map((p) => `Line ${p.line}: the ending "${p.ending .name}" is described differently elsewhere.`),
+    ...paragraphs.filter((p) => p.ending && endingsOf(scenes).some((e) => e.name === p.ending .name && e.next !== p.ending .next)).map((p) => `Line ${p.line}: the ending "${p.ending .name}" has [next] in one place but not in another.`),
   ];
+}
+
+/** What stands for a book of several episodes: a file like any other story, but without scenes. */
+                                                                        
+function parseCover(source        )        {
+  const problems           = [], lines = source.split(/\r?\n/);
+  if (lines.some((l) => l.startsWith("## "))) problems.push("The file that stands for the whole book has no scenes. They are in the files of its episodes.");
+  const cover = parseIntro(lines, problems);
+  if (problems.length) throw new StoryError(problems);
+  return cover;
 }
 
 function parseStory(source        )        {
@@ -488,14 +509,17 @@ class Engine {
 
 
 /** Put in by tools/page.ts. `served` is whether it comes from the local server, which saves notes. */
-                                                                                                       
+                                                                                                                    
+/** The book that an episode is from, and the episode after it. */
+                                                                                                                                    
 
 /** What was done, in which scene, and what came of it. The first turn is the opening. */
                                                     
 
 const story = parseStory(STORY.text), engine = new Engine(story);
 const $ =                        (id        ) => document.getElementById(id)     ;
-const page = $("story"), form = $                 ("write"), key = `wayword:${STORY.name}`, found = `${key}:endings`, made = `${key}:choices`, mark = `${key}:page`, back = `${key}:undone`;
+const page = $("story"), form = $                 ("write"), key = `wayword:${STORY.name}`, found = `${key}:endings`, made = `${key}:choices`, mark = `${key}:page`, back = `${key}:undone`, place = `${key}:now`;
+const { book } = STORY;
 const upper = (s        ) => s[0].toUpperCase() + s.slice(1);
 let turns         = [{ ...engine.start() }];
 const now = () => turns[turns.length - 1].state;
@@ -523,6 +547,12 @@ function kept(all                          ) {
 }
 /** The nearest page in this direction. */
 const beside = (way        , all = pages()) => (way > 0 ? kept(all).find((n) => n > shown) : kept(all).findLast((n) => n < shown)) ;
+/** The turn that led to the page that is shown, if the story can start again from there: once there was an ending, or choices would have no weight. */
+function restart(all = pages())                     {
+  const at = all[shown][0]?.turn;
+  // The title page has nothing to do on it, and neither has a page that only led on to the next.
+  if (now().over && shown && all[shown + 1]?.[0].turn !== at) return at;
+}
 /** The page that is shown, and the last one the player has turned to. Only on the very last page can something be done. */
 let shown = 0, reached = 0;
 /** Whether the last choice was just undone. Only one can be, for mistakes, or choices would have no weight. On the local server there is no limit, for testing. */
@@ -530,7 +560,11 @@ let undone = false;
 
 // Progress is kept as what was done, not as a state, so that it survives small changes to the story.
 function save() {
-  try { localStorage.setItem(key, JSON.stringify(turns.slice(1).map((t) => [t.scene, t.did ?? ""]))); localStorage.setItem(mark, String(reached)); localStorage.setItem(back, undone ? "yes" : ""); } catch { /* private browsing */ }
+  try { localStorage.setItem(key, JSON.stringify(turns.slice(1).map((t) => [t.scene, t.did ?? ""]))); localStorage.setItem(mark, String(reached)); localStorage.setItem(back, undone ? "yes" : "");
+    // For the front page: when this was played, and where it goes on. On the title page it has not begun.
+    const { ending } = now();
+    localStorage.setItem(place, JSON.stringify({ at: Date.now(), ...(reached && { chapter: pages()[reached][0].text, ending }) }));
+  } catch { /* private browsing */ }
   collect();
 }
 /** Keeps the endings that were found and the choices that were made, for the front page. Neither Undo nor starting again takes them away. */
@@ -613,10 +647,12 @@ function draw(from = Infinity) {
     page.append(e);
   };
   page.replaceChildren();
+  $("place").querySelector("small") .textContent = book ? `${book.episode}. ${engine.story.title}` : engine.story.title;
   if (!shown) {
-    add(element("h1", "", engine.story.title), false);
-    if (engine.story.source) add(element("p", "source", engine.story.source), false);
-    const [cover] = pictures(engine.story);
+    const { title, source } = book ?? engine.story, cover = book ? book.cover : pictures(engine.story)[0];
+    add(element("h1", "", title), false);
+    if (source) add(element("p", "source", source), false);
+    if (book) add(element("h2", "", `Episode ${book.episode}: ${engine.story.title}`), false);
     if (cover) {
       const image = images.get(cover.file) .cloneNode()                    ;
       image.alt = cover.caption;
@@ -625,10 +661,11 @@ function draw(from = Infinity) {
     }
     for (const text of engine.story.intro) add(element("p", "intro", text), false);
   }
+  const next = book?.next, onward = !!next && endingsOf(story.scenes).some((e) => e.next && e.name === now().ending);
   for (const b of all[shown]) {
     const fresh = b.turn >= from;
     if (b.kind === "title") add(element("h2", "", b.text), false); // It comes in with the page.
-    else if (b.kind === "end") add(element("p", "end", THE_END), fresh);
+    else if (b.kind === "end") add(element("p", "end", onward ? `End of Episode ${book .episode}` : THE_END), fresh);
     else if (b.kind === "image") add(picture(b.file , b.text), fresh);
     else {
       const p = paragraph(b.text);
@@ -645,16 +682,28 @@ function draw(from = Infinity) {
     if (!choices.length && engine.waiting(now())) offer("Go on", () => { log({ waited: true }); take(engine.wait(now())); });
     if (list.childElementCount) add(list, moving);
   }
-  if (!last) {
-    const next = element("button", "turn", all[beside(1, all)][0].text);
-    next.addEventListener("click", () => turn(beside(1)));
-    add(next, moving);
+  if (last && now().over && next && !onward) add(element("p", "hint", endingsOf(story.scenes).find((e) => e.hint) .hint), moving);
+  // Where the next episode is not the next step, starting again is.
+  if (last && now().over && !onward) {
+    const box = element("div", "choices restart"), restart = element("button", "", "Begin again");
+    restart.addEventListener("click", () => $("again").click());
+    box.append(restart);
+    add(box, moving);
   }
-  $("place").querySelector("small") .textContent = engine.story.title;
+  if (!last) {
+    const on = element("button", "turn", all[beside(1, all)][0].text);
+    on.addEventListener("click", () => turn(beside(1)));
+    add(on, moving);
+  } else if (onward) {
+    const on = element("a", "turn", `Episode ${book .episode + 1}: ${next.title}`)                     ;
+    on.href = next.link;
+    add(on, moving);
+  }
   $("place").querySelector("b") .textContent = shown ? all[shown][0].text : "Title Page";
   $                   ("back").disabled = !shown;
   $                   ("forward").disabled = last;
   $                   ("latest").disabled = shown >= reached;
+  $                   ("from").disabled = restart(all) === undefined;
   $                   ("undo").disabled = (undone && !STORY.served) || turns.length < 2 || shown < reached;
 }
 
@@ -778,11 +827,23 @@ $("undo").addEventListener("click", () => {
   show(to, () => { reached = to; save(); draw(); if (to !== was) resume(); });
 });
 $("again").addEventListener("click", () => {
-  if (turns.length > 1 && !confirm("Start the story again from the beginning?")) return;
+  if (turns.length > 1 && !confirm(`Begin the ${book ? "episode" : "story"} again?`)) return;
   log({ again: true });
   turns = [{ ...engine.start() }];
   undone = false;
   show(0, () => { reached = 0; save(); draw(); scrollTo(0, 0); });
+});
+$("from").addEventListener("click", () => {
+  const at = restart() ;
+  log({ from: pages()[shown][0].text });
+  turns = turns.slice(0, at + 1);
+  // Only what is done from now on can be undone.
+  undone = true;
+  reached = shown;
+  save();
+  draw(at);
+  scrollTo(0, 0);
+  uncover();
 });
 $("note").hidden = !STORY.served;
 // The menu closes first, and then gives the focus away.
