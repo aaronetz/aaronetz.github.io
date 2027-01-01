@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,20 +7,26 @@
 <link rel="icon" href="data:,">
 <title>The Red Room</title>
 <style>
-:root { --page: #fbf9f4; --ink: #24211c; --faint: #6f685c; --line: #ddd6c8; --link: #1f5a96; --card: #ffffff; --hover: #eaf1f8; --shadow: 0 6px 24px rgb(40 30 10 / .18); }
+:root { --side: 1; --page: #fbf9f4; --ink: #24211c; --faint: #6f685c; --line: #ddd6c8; --link: #1f5a96; --card: #ffffff; --hover: #eaf1f8; --shadow: 0 6px 24px rgb(40 30 10 / .18); }
 @media (prefers-color-scheme: dark) { :root { --page: #191816; --ink: #e4dfd4; --faint: #9d9586; --line: #3a372f; --link: #8dbdf0; --card: #26241f; --hover: #323a43; --shadow: 0 6px 24px rgb(0 0 0 / .5); } }
+/* Which way the pages lie: to the left of the one before, in a language that is read from the right. */
+[dir=rtl] { --side: -1; }
 /* With this on the root, the clipping below stays with the body, and a page that slides cannot widen the window. */
 html { scroll-padding: 4.5rem 0 5rem; overflow-y: auto; }
 * { box-sizing: border-box; }
 body { margin: 0; overflow-x: clip; background: var(--page); color: var(--ink); font: 1.125rem/1.65 Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif; overflow-wrap: break-word; }
+/* Hebrew has no italics of its own, and a slanted one is hard to read. The fonts are those that place vowel marks well. */
+:lang(he) { font-style: normal !important; font-variant: normal !important; }
+em:lang(he) { font-weight: 600; }
+body:lang(he) { font-family: "Frank Ruhl Libre", "David Libre", "Noto Serif Hebrew", "SBL Hebrew", David, "Times New Roman", serif; line-height: 1.75; }
 /* The bar at the top: the menu, what is being read, and the pages. */
 header { position: sticky; top: 0; z-index: 3; background: var(--page); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
 header > div { position: relative; max-width: 38rem; height: 3.25rem; margin: 0 auto; padding: 0 .5rem; display: flex; align-items: center; }
 header button, #menu a { min-width: 40px; height: 44px; flex: none; display: grid; place-items: center; padding: 0 0 .25rem; font: 1.7rem/1 system-ui, sans-serif; color: var(--link); background: none; border: 0; border-radius: 7px; cursor: pointer; }
 header button:hover:enabled, #menu a:hover { background: var(--hover); }
 header button:disabled { color: var(--faint); opacity: .4; cursor: default; }
-#open { min-width: 44px; margin-right: .35rem; padding: 0; color: var(--faint); }
-#menu { position: absolute; z-index: 1; top: 100%; left: .5rem; min-width: 13rem; padding: .35rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 20px rgb(0 0 0 / .18); }
+#open { min-width: 44px; margin-inline-end: .35rem; padding: 0; color: var(--faint); }
+#menu { position: absolute; z-index: 1; top: 100%; inset-inline-start: .5rem; min-width: 13rem; padding: .35rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 20px rgb(0 0 0 / .18); }
 /* All of the screen around the menu, so that a tap beside it closes it, and does not choose something in the story. */
 #menu::before { content: ""; position: fixed; inset: 0; z-index: -1; }
 #menu button, #menu a { width: 100%; place-items: center start; padding: 0 .75rem; font: 1rem system-ui, sans-serif; color: var(--ink); text-decoration: none; }
@@ -35,7 +41,8 @@ nav { display: flex; }
 main { max-width: 38rem; margin: 0 auto; padding: .75rem 1.25rem calc(2.5rem + env(safe-area-inset-bottom)); }
 h1 { font-size: 1.7rem; line-height: 1.25; margin: 0 0 1rem; text-wrap: balance; }
 /* As on the front page: the text flows around the cover, below the title and the source. */
-.cover { float: left; width: min(13rem, 45%); height: auto; margin: .35rem 1.25rem .75rem 0; border-radius: 4px; }
+.cover { float: left; width: min(13rem, 45%); height: auto; margin: .35rem 0 .75rem; margin-inline-end: 1.25rem; border-radius: 4px; }
+[dir=rtl] .cover { float: right; }
 .source { margin-top: -.5rem; color: var(--faint); font-size: 1rem; font-style: italic; }
 h2 { font-size: 1.2rem; margin: .25rem 0 1rem; text-wrap: balance; }
 h1:focus, h2:focus, p:focus, figure:focus { outline: none; }
@@ -46,6 +53,7 @@ figure img { display: block; margin: 0 auto; width: min(100%, var(--wide), 75vh 
 figcaption { margin-top: .5rem; color: var(--faint); font-size: .95rem; font-style: italic; }
 @media (prefers-color-scheme: dark) { figure img { mix-blend-mode: normal; filter: sepia(.2) brightness(.85); border-radius: 4px; } .cover { filter: sepia(.2) brightness(.85); } }
 .did { color: var(--faint); font-style: italic; margin: 1.5rem 0 .35rem; }
+.verse { white-space: pre-line; padding-inline-start: 1.5rem; }
 .end { text-align: center; font-variant: small-caps; letter-spacing: .08em; margin: 2rem 0; }
 :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 /* A gradient that is one soft edge taller than the text slides down over it. Only what it covers can be seen. */
@@ -59,8 +67,8 @@ figcaption { margin-top: .5rem; color: var(--faint); font-size: .95rem; font-sty
 .coming { animation: come .32s .15s ease-out both; }
 /* Opening the book: as above, but there is no old page to wait for. */
 .opening { animation: come .32s ease-out both; }
-@keyframes leave { to { opacity: 0; transform: translateX(calc(var(--way) * -4rem)); } }
-@keyframes come { from { opacity: 0; transform: translateX(calc(var(--way) * 4rem)); } }
+@keyframes leave { to { opacity: 0; transform: translateX(calc(var(--way) * var(--side) * -4rem)); } }
+@keyframes come { from { opacity: 0; transform: translateX(calc(var(--way) * var(--side) * 4rem)); } }
 @media (prefers-reduced-motion: reduce) { .new, .coming, .opening { animation: none; } .new { -webkit-mask: none; mask: none; } }
 /* Over the page, right below the bar. */
 form { position: absolute; inset: 100% 0 auto; max-width: 38rem; margin: 0 auto; padding: .5rem .75rem; display: flex; gap: .25rem; background: var(--page); border: solid var(--line); border-width: 1px 0; }
@@ -68,10 +76,11 @@ form input { flex: 1; min-width: 0; padding: .5rem .7rem; font: 1rem system-ui, 
 .choices, .turn { clear: both; }
 .choices { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.75rem 0 0; }
 .restart { justify-content: center; }
-.choices button, .choices a { display: flex; align-items: center; min-height: 44px; padding: .4rem .85rem; text-align: left; font: inherit; font-size: 1rem; line-height: 1.3; color: var(--link); text-decoration: none; background: var(--card); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.choices button, .choices a { display: flex; align-items: center; min-height: 44px; padding: .4rem .85rem; text-align: start; font: inherit; font-size: 1rem; line-height: 1.3; color: var(--link); text-decoration: none; background: var(--card); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
 .choices button:hover, .choices a:hover { background: var(--hover); border-color: var(--link); }
 .hint { text-align: center; color: var(--faint); font-size: 1rem; font-style: italic; margin-top: -1rem; }
-.turn { display: block; width: fit-content; margin: 2rem 0 0 auto; min-height: 44px; padding: .4rem 0 .4rem 1rem; text-align: right; font: inherit; font-weight: 600; color: var(--link); background: none; border: 0; border-radius: 7px; text-decoration: none; cursor: pointer; }
+.turn { display: block; width: fit-content; margin: 2rem 0 0; margin-inline-start: auto; min-height: 44px; padding: .4rem 0; padding-inline-start: 1rem; text-align: end; font: inherit; font-weight: 600; color: var(--link); background: none; border: 0; border-radius: 7px; text-decoration: none; cursor: pointer; }
+/* In Hebrew the browser turns this sign around by itself, and those of the bar. */
 .turn::after { content: " ›" / ""; }
 .turn:hover { text-decoration: underline; text-underline-offset: .18em; }
 </style>
@@ -106,6 +115,9 @@ const STORY = {"name":"red-room","text":"# The Red Room\n\n*Adapted from H. G. W
  *   What the player reads after doing so.
  *   [set c][goto Next Scene]
  *
+ *   | Twinkle, twinkle, little bat!        a verse: a paragraph in which every line has this mark, and stays a line of its own
+ *   | How I wonder what you're at!
+ *
  * Whatever is in square brackets, on lines of their own, is an instruction. All else is text for the player.
  *   [do: Take the lamp]  starts a block: something the player can choose to do. The choices are listed below the text, in
  *                        the order of the file. Without a condition, it can be done as soon as the scene begins
@@ -134,7 +146,7 @@ const STORY = {"name":"red-room","text":"# The Red Room\n\n*Adapted from H. G. W
                                                         
 /** Only shown to those who have found it. */
                                                                                           
-/** A step in what happens: a picture or some text, when it applies, and what it does. */
+/** A step in what happens: a picture or some text, when it applies, and what it does. Only the text of a verse has several lines. */
                                                                                                                                                                        
                                                                          
                   
@@ -163,6 +175,11 @@ const STORY = {"name":"red-room","text":"# The Red Room\n\n*Adapted from H. G. W
   
 
 const THE_END = "The End";
+
+/** Every paragraph of a scene: those of its opening, and those of all its blocks. */
+const paragraphsIn = (scene       )              => [...scene.paragraphs, ...scene.moves.flatMap((m) => m.reply)];
+/** A label as it is shown. */
+const capital = (text        ) => text[0].toUpperCase() + text.slice(1);
 
 class StoryError extends Error {
   problems          ;
@@ -223,7 +240,7 @@ const pictureOf = (text        )                 => {
 };
 /** The pictures of a story, in its own order. The first is the one that stands for it: its cover, if it has one. */
 const pictures = (story       )            => [...(story.cover ? [story.cover] : []), ...[...story.scenes.values()].flatMap(picturesIn)];
-const picturesIn = (scene       )            => [...scene.paragraphs, ...scene.moves.flatMap((m) => m.reply)].flatMap((p) => p.image ?? []);
+const picturesIn = (scene       )            => paragraphsIn(scene).flatMap((p) => p.image ?? []);
 
 /** Joins lines into paragraphs. */
 function paragraphsOf(lines          )           {
@@ -251,6 +268,7 @@ function parseIntro(lines          , problems          ) {
 function parseScene(name        , lines          , at        , problems          )        {
   const scene        = { name, line: at - 1, paragraphs: [], moves: [] };
   let into = scene.paragraphs, open                   = null;
+  const verses = new Set           ();
   const wrong = (line        , what        ) => problems.push(`Line ${line}: ${what}`);
   const begin = (line        )            => { const p = { image: null, text: "", needs: [], again: false, sets: [], goto: null, ending: null, line }; into.push(p); return p; };
   const acts = (p           ) => p.sets.length > 0 || p.goto !== null;
@@ -265,7 +283,10 @@ function parseScene(name        , lines          , at        , problems         
       if (/^(#|- )/.test(text)) return wrong(line, `only a scene starts like this, with "## ". Something that can happen starts with [do: Something]. Found: ${text.slice(0, 50)}`);
       if (new RegExp(`\\[(${COMMANDS.join("|")})(?![\\w-])`).test(text)) return wrong(line, `commands go on a line of their own. Found: ${text.slice(0, 50)}`);
       if (!open || acts(open)) open = begin(line);
-      open.text += (open.text && " ") + text;
+      const verse = text.startsWith("|");
+      if (open.text && verse !== verses.has(open)) return wrong(line, `in a verse every line starts with "|", and it has an empty line above and below it. Found: ${text.slice(0, 50)}`);
+      if (verse) verses.add(open);
+      open.text += (open.text && (verse ? "\n" : " ")) + (verse ? text.slice(1).trim() : text);
       return;
     }
 
@@ -344,7 +365,7 @@ function parseScene(name        , lines          , at        , problems         
 
 /** Every ending of a story, in the order of its file. Several places can lead to the same one. */
 function endingsOf(scenes                    )           {
-  const all = [...scenes.values()].flatMap((s) => [...s.paragraphs, ...s.moves.flatMap((m) => m.reply)]).flatMap((p) => p.ending ?? []);
+  const all = [...scenes.values()].flatMap(paragraphsIn).flatMap((p) => p.ending ?? []);
   return all.filter((e, i) => all.findIndex((o) => o.name === e.name) === i);
 }
 
@@ -357,7 +378,7 @@ const untold = (scenes                    ) => [...scenes.values()].flatMap((s) 
 
 /** Names every scene and flag that is asked for but does not exist, and every ending that is described in two ways. */
 function missing(scenes                    )           {
-  const all = [...scenes.values()], paragraphs = all.flatMap((s) => [...s.paragraphs, ...s.moves.flatMap((m) => m.reply)]);
+  const all = [...scenes.values()], paragraphs = all.flatMap(paragraphsIn);
   const set = new Set(paragraphs.flatMap((p) => p.sets));
   return [
     ...[...all.flatMap((s) => s.moves), ...paragraphs].flatMap(({ needs, line }) => needs.flatMap((n) => n.flags).filter((f) => !set.has(f)).map((f) => `Line ${line}: needs "${f}", but nothing has [set ${f}].`)),
@@ -365,6 +386,13 @@ function missing(scenes                    )           {
     ...paragraphs.filter((p) => p.ending && endingsOf(scenes).some((e) => e.name === p.ending .name && e.description !== p.ending .description)).map((p) => `Line ${p.line}: the ending "${p.ending .name}" is described differently elsewhere.`),
     ...paragraphs.filter((p) => p.ending && endingsOf(scenes).some((e) => e.name === p.ending .name && e.next !== p.ending .next)).map((p) => `Line ${p.line}: the ending "${p.ending .name}" has [next] in one place but not in another.`),
   ];
+}
+
+/** Names every flag that is set but never asked for. It may be misspelled, or left over. */
+function unasked(scenes                    )           {
+  const all = [...scenes.values()], paragraphs = all.flatMap(paragraphsIn);
+  const asked = new Set([...all.flatMap((s) => s.moves), ...paragraphs].flatMap((x) => x.needs).flatMap((n) => n.flags));
+  return paragraphs.flatMap((p) => p.sets.filter((f) => !asked.has(f)).map((f) => `Line ${p.line}: has [set ${f}], but no [if ...] asks for "${f}".`));
 }
 
 /** What stands for a book of several episodes: a file like any other story, but without scenes. */
@@ -426,7 +454,11 @@ class Engine {
 
   /** The choices the player has now, in the order of the file. None is offered twice, except what can lead somewhere else. */
   open(state       )         {
-    return state.over ? [] : this.moves(state).filter((m) => m.when && state.turns >= m.after && (m.reply.some((p) => p.goto) || !state.used.includes(m.id)));
+    return state.over ? [] : this.moves(state).filter((m) => m.when && state.turns >= m.after && this.left(state, m));
+  }
+  /** Whether something can still be done or happen: what was not used yet, and any choice that can lead somewhere else. */
+          left(state       , m      )          {
+    return !state.used.includes(m.id) || (m.when !== "" && m.reply.some((p) => p.goto));
   }
 
   play(state       , id        )       {
@@ -452,7 +484,7 @@ class Engine {
 
   /** What will still happen here by itself, or become possible, as time passes. */
           upcoming(state       )         {
-    return this.moves(state).filter((m) => !state.used.includes(m.id) && (!m.when || m.after > state.turns));
+    return this.moves(state).filter((m) => this.left(state, m) && (!m.when || m.after > state.turns));
   }
 
           apply(state       , ...moves        )       {
@@ -505,6 +537,55 @@ class Engine {
   }
 }
 
+/** What the pages themselves say, in the language of a story. A story in a language that is not here gets English. */
+                     
+                     
+                                        
+               
+                                                                           
+              
+                          
+                                                                                                                                                                       
+                                                                   
+               
+                                             
+                                                                                                      
+                    
+                                                                                                                                                            
+                                                                                                                                                                             
+  
+
+const ENGLISH        = {
+  dir: "ltr", name: "English", own: "as the book has it",
+  menu: "Menu", undo: "Undo last choice", again: "Begin again", from: "Begin again from this page", note: "Note", stories: "All stories", pages: "Pages", previous: "Previous page", next: "Next page", latest: "Latest page", cover: "Title Page",
+  noteLabel: "Note about what just happened", noteHint: "What did you notice?", save: "Save", saved: "Saved",
+  choices: "What to do", wait: "Go on", end: "The End",
+  episode: (n) => `Part ${n}`, endOf: (n) => `End of Part ${n}`, confirm: (episode) => `Begin ${episode ? "this part" : "the story"} again?`,
+  language: "Language", begin: "Begin", resume: (chapter) => (chapter ? `Continue: ${chapter}` : "Continue"), ended: (ending) => `The End: ${ending}`,
+  time: (h, m) => `Estimated play time: ${[h && `${h}h`, m && `${m}m`].filter(Boolean).join(" ")}`,
+  made: (percent) => `${percent}% of choices made`, found: (n, all) => `${n} of ${all} endings found`, missing: "Not found yet", unlock: (n) => `Complete Part ${n} to unlock.`, previousEpisode: "Previous part", nextEpisode: "Next part",
+};
+
+/** Whatever the player is told to do is an infinitive, which speaks to everybody. */
+const HEBREW        = {
+  dir: "rtl", name: "עברית", own: "כמו בספר",
+  menu: "תפריט", undo: "לבטל את הבחירה האחרונה", again: "להתחיל מבראשית", from: "להתחיל מחדש מהעמוד הזה", note: "הערה", stories: "כל הסיפורים", pages: "עמודים", previous: "העמוד הקודם", next: "העמוד הבא", latest: "העמוד האחרון", cover: "עמוד השער",
+  noteLabel: "הערה על מה שקרה עכשיו", noteHint: "מה כדאי לציין?", save: "לשמור", saved: "נשמר",
+  choices: "מה לעשות", wait: "להמשיך", end: "סוף",
+  episode: (n) => `חלק ${n}`, endOf: (n) => `סוף חלק ${n}`, confirm: (episode) => `להתחיל את ${episode ? "החלק" : "הסיפור"} מבראשית?`,
+  language: "שפה", begin: "להתחיל", resume: (chapter) => (chapter ? `להמשיך: ${chapter}` : "להמשיך"), ended: (ending) => `סוף: ${ending}`,
+  time: (h, m) => {
+    const hours = h > 2 ? `${h} שעות` : ["", "שעה", "שעתיים"][h];
+    return `זמן משחק משוער: ${!h ? `${m} דקות` : m === 30 ? `${hours} וחצי` : m ? `${hours} ו־${m} דקות` : hours}`;
+  },
+  made: (percent) => `${percent}% מהבחירות נעשו`, found: (n, all) => `נמצאו ${n} מתוך ${all} סופים`, missing: "עוד לא נמצא", unlock: (n) => `כדי לפתוח, יש להשלים את חלק ${n}.`, previousEpisode: "החלק הקודם", nextEpisode: "החלק הבא",
+};
+
+/** The language of a story is that of its title. */
+const languageOf = (title        ) => (/[א-ת]/.test(title) ? "he" : "en");
+const wordsOf = (language        )        => (language === "he" ? HEBREW : ENGLISH);
+
+
 
 
 
@@ -519,8 +600,7 @@ class Engine {
 const story = parseStory(STORY.text), engine = new Engine(story);
 const $ =                        (id        ) => document.getElementById(id)     ;
 const page = $("story"), form = $                 ("write"), key = `wayword:${STORY.name}`, found = `${key}:endings`, made = `${key}:choices`, mark = `${key}:page`, back = `${key}:undone`, place = `${key}:now`;
-const { book } = STORY;
-const upper = (s        ) => s[0].toUpperCase() + s.slice(1);
+const { book } = STORY, say = wordsOf(document.documentElement.lang);
 let turns         = [{ ...engine.start() }];
 const now = () => turns[turns.length - 1].state;
 
@@ -605,7 +685,7 @@ function element(tag        , cls = "", text = "") {
 
 const italics = (text        ) => text.split(/\*([^*]+)\*/).map((t, i) => (i % 2 ? element("em", "", t) : document.createTextNode(t)));
 
-function paragraph(text        ) { const p = element("p"); p.append(...italics(text)); return p; }
+function paragraph(text        ) { const p = element("p", text.includes("\n") ? "verse" : ""); p.append(...italics(text)); return p; }
 
 /** Pictures that are loaded, or on their way. One that is used for the first time starts to load. */
 const images = new Map                          ();
@@ -622,7 +702,7 @@ function imageOf(file        )                   {
 }
 /** Loads the pictures of this scene and of those it leads to, so that they are there when they are needed. */
 function prepare() {
-  const here = story.scenes.get(now().scene) , next = [...here.paragraphs, ...here.moves.flatMap((m) => m.reply)].flatMap((p) => story.scenes.get(p.goto ?? "") ?? []);
+  const here = story.scenes.get(now().scene) , next = paragraphsIn(here).flatMap((p) => story.scenes.get(p.goto ?? "") ?? []);
   for (const scene of [here, ...next]) for (const { file } of picturesIn(scene)) imageOf(file);
 }
 function picture(file        , caption        ) {
@@ -669,7 +749,7 @@ function draw(from = Infinity) {
     const { title, source } = book ?? engine.story, cover = book ? book.cover : pictures(engine.story)[0];
     add(element("h1", "", title), false);
     if (source) add(element("p", "source", source), false);
-    if (book) add(element("h2", "", `Episode ${book.episode}: ${engine.story.title}`), false);
+    if (book) add(element("h2", "", `${say.episode(book.episode)}: ${engine.story.title}`), false);
     if (cover) {
       const image = imageOf(cover.file);
       image.alt = cover.caption;
@@ -682,27 +762,27 @@ function draw(from = Infinity) {
   for (const b of all[shown]) {
     const fresh = b.turn >= from;
     if (b.kind === "title") add(element("h2", "", b.text), false); // It comes in with the page.
-    else if (b.kind === "end") add(element("p", "end", onward ? `End of Episode ${book .episode}` : THE_END), fresh);
+    else if (b.kind === "end") add(element("p", "end", onward ? say.endOf(book .episode) : say.end), fresh);
     else if (b.kind === "image") add(picture(b.file , b.text), fresh);
     else {
       const p = paragraph(b.text);
-      if (b.did) p.className = "did";
+      if (b.did) p.classList.add("did");
       add(p, fresh);
     }
   }
   if (last) {
     const choices = engine.open(now()), list = element("div", "choices");
     list.setAttribute("role", "group");
-    list.setAttribute("aria-label", "What to do");
+    list.setAttribute("aria-label", say.choices);
     const offer = (label        , act            ) => { const b = element("button", "", label); b.addEventListener("click", act); list.append(b); };
-    for (const m of choices) offer(upper(m.when), () => { log({ did: m.when }); take(engine.play(now(), m.id), m.when); });
-    if (!choices.length && engine.waiting(now())) offer("Go on", () => { log({ waited: true }); take(engine.wait(now())); });
+    for (const m of choices) offer(capital(m.when), () => { log({ did: m.when }); take(engine.play(now(), m.id), m.when); });
+    if (!choices.length && engine.waiting(now())) offer(say.wait, () => { log({ waited: true }); take(engine.wait(now())); });
     if (list.childElementCount) add(list, moving);
   }
   if (last && now().over && next && !onward) add(element("p", "hint", endingsOf(story.scenes).find((e) => e.hint) .hint), moving);
   // Where the next episode is not the next step, starting again is, or another story.
   if (last && now().over && !onward) {
-    const box = element("div", "choices restart"), restart = element("button", "", "Begin again");
+    const box = element("div", "choices restart"), restart = element("button", "", say.again);
     restart.addEventListener("click", () => $("again").click());
     box.append(restart, menu.querySelector("a") .cloneNode(true));
     add(box, moving);
@@ -712,12 +792,12 @@ function draw(from = Infinity) {
     on.addEventListener("click", () => turn(beside(1)));
     add(on, moving);
   } else if (onward) {
-    const on = element("a", "turn", `Episode ${book .episode + 1}: ${next.title}`)                     ;
+    const on = element("a", "turn", `${say.episode(book .episode + 1)}: ${next.title}`)                     ;
     on.href = next.link;
     add(on, moving);
   }
   prepare();
-  $("place").querySelector("b") .textContent = shown ? all[shown][0].text : "Title Page";
+  $("place").querySelector("b") .textContent = shown ? all[shown][0].text : say.cover;
   $                   ("back").disabled = !shown;
   $                   ("forward").disabled = last;
   $                   ("latest").disabled = shown >= reached;
@@ -832,7 +912,7 @@ function toggle(open         ) {
   menu.hidden = !open;
   $("open").setAttribute("aria-expanded", String(open));
 }
-$("open").addEventListener("click", () => toggle(menu.hidden));
+$("open").addEventListener("click", () => toggle(Boolean(menu.hidden)));
 menu.addEventListener("click", () => toggle(false)); // Something in it, or the screen around it.
 menu.addEventListener("focusout", (e) => { if (e.relatedTarget && !menu.contains(e.relatedTarget        )) toggle(false); });
 addEventListener("keydown", (e) => { if (e.key === "Escape") { toggle(false); form.hidden = true; } });
@@ -845,7 +925,7 @@ $("undo").addEventListener("click", () => {
   show(to, () => { reached = to; save(); draw(); if (to !== was) resume(); });
 });
 $("again").addEventListener("click", () => {
-  if (turns.length > 1 && !confirm(`Begin the ${book ? "episode" : "story"} again?`)) return;
+  if (turns.length > 1 && !confirm(say.confirm(!!book))) return;
   log({ again: true });
   turns = [{ ...engine.start() }];
   undone = false;
@@ -871,8 +951,8 @@ form.addEventListener("submit", (e) => {
   const input = form.querySelector("input") , save = form.querySelector("button") , note = input.value.trim();
   if (note) log({ note, after: turns[turns.length - 1].did ?? "" });
   input.value = "";
-  if (note) save.textContent = "Saved";
-  setTimeout(() => { form.hidden = true; save.textContent = "Save"; }, note ? 900 : 0);
+  if (note) save.textContent = say.saved;
+  setTimeout(() => { form.hidden = true; save.textContent = say.save; }, note ? 900 : 0);
 });
 
 restore();

@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Alice's Adventures in Wonderland: Part 2</title>
+<style>
+:root { --side: 1; --page: #fbf9f4; --ink: #24211c; --faint: #6f685c; --line: #ddd6c8; --link: #1f5a96; --card: #ffffff; --hover: #eaf1f8; --shadow: 0 6px 24px rgb(40 30 10 / .18); }
+@media (prefers-color-scheme: dark) { :root { --page: #191816; --ink: #e4dfd4; --faint: #9d9586; --line: #3a372f; --link: #8dbdf0; --card: #26241f; --hover: #323a43; --shadow: 0 6px 24px rgb(0 0 0 / .5); } }
+/* Which way the pages lie: to the left of the one before, in a language that is read from the right. */
+[dir=rtl] { --side: -1; }
+/* With this on the root, the clipping below stays with the body, and a page that slides cannot widen the window. */
+html { scroll-padding: 4.5rem 0 5rem; overflow-y: auto; }
+* { box-sizing: border-box; }
+body { margin: 0; overflow-x: clip; background: var(--page); color: var(--ink); font: 1.125rem/1.65 Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif; overflow-wrap: break-word; }
+/* Hebrew has no italics of its own, and a slanted one is hard to read. The fonts are those that place vowel marks well. */
+:lang(he) { font-style: normal !important; font-variant: normal !important; }
+em:lang(he) { font-weight: 600; }
+body:lang(he) { font-family: "Frank Ruhl Libre", "David Libre", "Noto Serif Hebrew", "SBL Hebrew", David, "Times New Roman", serif; line-height: 1.75; }
+/* The bar at the top: the menu, what is being read, and the pages. */
+header { position: sticky; top: 0; z-index: 3; background: var(--page); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
+header > div { position: relative; max-width: 38rem; height: 3.25rem; margin: 0 auto; padding: 0 .5rem; display: flex; align-items: center; }
+header button, #menu a { min-width: 40px; height: 44px; flex: none; display: grid; place-items: center; padding: 0 0 .25rem; font: 1.7rem/1 system-ui, sans-serif; color: var(--link); background: none; border: 0; border-radius: 7px; cursor: pointer; }
+header button:hover:enabled, #menu a:hover { background: var(--hover); }
+header button:disabled { color: var(--faint); opacity: .4; cursor: default; }
+#open { min-width: 44px; margin-inline-end: .35rem; padding: 0; color: var(--faint); }
+#menu { position: absolute; z-index: 1; top: 100%; inset-inline-start: .5rem; min-width: 13rem; padding: .35rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 20px rgb(0 0 0 / .18); }
+/* All of the screen around the menu, so that a tap beside it closes it, and does not choose something in the story. */
+#menu::before { content: ""; position: fixed; inset: 0; z-index: -1; }
+#menu button, #menu a { width: 100%; place-items: center start; padding: 0 .75rem; font: 1rem system-ui, sans-serif; color: var(--ink); text-decoration: none; }
+#menu a { margin-top: .35rem; border-top: 1px solid var(--line); border-radius: 0 0 7px 7px; }
+header [hidden] { display: none; }
+form button { padding: 0 .75rem; font-size: 1rem; }
+#place { flex: 1; min-width: 0; line-height: 1.25; }
+#place > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#place small { color: var(--faint); font-size: .8rem; font-style: italic; }
+#place b { font-size: .9rem; font-weight: 600; }
+nav { display: flex; }
+main { max-width: 38rem; margin: 0 auto; padding: .75rem 1.25rem calc(2.5rem + env(safe-area-inset-bottom)); }
+h1 { font-size: 1.7rem; line-height: 1.25; margin: 0 0 1rem; text-wrap: balance; }
+/* As on the front page: the text flows around the cover, below the title and the source. */
+.cover { float: left; width: min(13rem, 45%); height: auto; margin: .35rem 0 .75rem; margin-inline-end: 1.25rem; border-radius: 4px; }
+[dir=rtl] .cover { float: right; }
+.source { margin-top: -.5rem; color: var(--faint); font-size: 1rem; font-style: italic; }
+h2 { font-size: 1.2rem; margin: .25rem 0 1rem; text-wrap: balance; }
+h1:focus, h2:focus, p:focus, figure:focus { outline: none; }
+p { margin: 0 0 1rem; }
+figure { margin: 1.5rem 0; text-align: center; background: var(--page); }
+/* The white of the paper takes on the colour of the page. */
+figure img { display: block; margin: 0 auto; width: min(100%, var(--wide), 75vh * var(--shape)); height: auto; mix-blend-mode: multiply; }
+figcaption { margin-top: .5rem; color: var(--faint); font-size: .95rem; font-style: italic; }
+@media (prefers-color-scheme: dark) { figure img { mix-blend-mode: normal; filter: sepia(.2) brightness(.85); border-radius: 4px; } .cover { filter: sepia(.2) brightness(.85); } }
+.did { color: var(--faint); font-style: italic; margin: 1.5rem 0 .35rem; }
+.verse { white-space: pre-line; padding-inline-start: 1.5rem; }
+.end { text-align: center; font-variant: small-caps; letter-spacing: .08em; margin: 2rem 0; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+/* A gradient that is one soft edge taller than the text slides down over it. Only what it covers can be seen. */
+.new { --shade: linear-gradient(rgb(0 0 0 / 1) calc(100% - var(--edge) * 1), rgb(0 0 0 / 0.94) calc(100% - var(--edge) * 0.85), rgb(0 0 0 / 0.784) calc(100% - var(--edge) * 0.7), rgb(0 0 0 / 0.575) calc(100% - var(--edge) * 0.55), rgb(0 0 0 / 0.352) calc(100% - var(--edge) * 0.4), rgb(0 0 0 / 0.156) calc(100% - var(--edge) * 0.25), rgb(0 0 0 / 0.028) calc(100% - var(--edge) * 0.1), rgb(0 0 0 / 0) calc(100% - var(--edge) * 0)); -webkit-mask: var(--shade) 0 0 / 100% calc(100% + var(--edge)) no-repeat; mask: var(--shade) 0 0 / 100% calc(100% + var(--edge)) no-repeat; animation: arrive linear both; }
+.turn.new, .choices.new { animation-name: arrive-inert; }
+@keyframes arrive { from { -webkit-mask-position: 0 var(--above); mask-position: 0 var(--above); } }
+/* A tap that only means "show it all" must not turn the page or choose something. */
+@keyframes arrive-inert { from { -webkit-mask-position: 0 var(--above); mask-position: 0 var(--above); pointer-events: none; } }
+/* Turning the page. --way is 1 going forward and -1 going back. */
+.leaving { position: fixed; left: 0; right: 0; pointer-events: none; animation: leave .18s ease-in both; }
+.coming { animation: come .32s .15s ease-out both; }
+/* Opening the book: as above, but there is no old page to wait for. */
+.opening { animation: come .32s ease-out both; }
+@keyframes leave { to { opacity: 0; transform: translateX(calc(var(--way) * var(--side) * -4rem)); } }
+@keyframes come { from { opacity: 0; transform: translateX(calc(var(--way) * var(--side) * 4rem)); } }
+@media (prefers-reduced-motion: reduce) { .new, .coming, .opening { animation: none; } .new { -webkit-mask: none; mask: none; } }
+/* Over the page, right below the bar. */
+form { position: absolute; inset: 100% 0 auto; max-width: 38rem; margin: 0 auto; padding: .5rem .75rem; display: flex; gap: .25rem; background: var(--page); border: solid var(--line); border-width: 1px 0; }
+form input { flex: 1; min-width: 0; padding: .5rem .7rem; font: 1rem system-ui, sans-serif; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 7px; }
+.choices, .turn { clear: both; }
+.choices { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.75rem 0 0; }
+.restart { justify-content: center; }
+.choices button, .choices a { display: flex; align-items: center; min-height: 44px; padding: .4rem .85rem; text-align: start; font: inherit; font-size: 1rem; line-height: 1.3; color: var(--link); text-decoration: none; background: var(--card); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.choices button:hover, .choices a:hover { background: var(--hover); border-color: var(--link); }
+.hint { text-align: center; color: var(--faint); font-size: 1rem; font-style: italic; margin-top: -1rem; }
+.turn { display: block; width: fit-content; margin: 2rem 0 0; margin-inline-start: auto; min-height: 44px; padding: .4rem 0; padding-inline-start: 1rem; text-align: end; font: inherit; font-weight: 600; color: var(--link); background: none; border: 0; border-radius: 7px; text-decoration: none; cursor: pointer; }
+/* In Hebrew the browser turns this sign around by itself, and those of the bar. */
+.turn::after { content: " ›" / ""; }
+.turn:hover { text-decoration: underline; text-underline-offset: .18em; }
+</style>
+</head>
+<body>
+<header>
+<div>
+<button id="open" aria-label="Menu" title="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M2 4.5h16M2 10h16M2 15.5h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+<div id="menu" hidden><button id="undo" disabled>Undo last choice</button><button id="from" disabled>Begin again from this page</button><button id="again">Begin again</button><button id="note" hidden>Note</button><a href="index.html">All stories</a></div>
+<div id="place" aria-hidden="true"><small></small><b></b></div>
+<nav aria-label="Pages"><button id="back" aria-label="Previous page" title="Previous page">‹</button><button id="forward" aria-label="Next page" title="Next page">›</button><button id="latest" aria-label="Latest page" title="Latest page">»</button></nav>
+</div>
+<form id="write" hidden><input name="text" aria-label="Note about what just happened" placeholder="What did you notice?" autocomplete="off"><button>Save</button></form>
+</header>
+<main id="story"></main>
+<script type="module">
+const STORY = {"name":"alice-in-wonderland-2","text":"# Who Stole the Tarts?\n\nYou are Alice, who went down the rabbit-hole after the White Rabbit. After a good many\ncurious things you have got into the loveliest garden you ever saw, among the bright\nflower-beds and the cool fountains.\n\nYou are about a foot high, which is the right size for it, and some of the mushroom is\nstill in your pocket. You have met the White Rabbit, the Cheshire Cat, the Duchess, and\nthe three at the tea-table, and not one of them is like anybody at home. And somewhere\nin this garden there is a Queen, who plays croquet to-day.\n\n## The Rose-Tree\n\n\nA large rose-tree stood near the entrance of the garden: the roses growing on it were\nwhite, but there were three gardeners at it, busily painting them red. They were oblong\nand flat, with their hands and feet at the corners.\n\n[if not queen][do: Smell the roses]\n*Alice stood on tiptoe, and smelt one of the red roses.*\n\nIt smelt of paint, and left a red spot on the end of her nose.\n\n[do: Go nearer to the gardeners]\n*Alice thought this a very curious thing, and she went nearer to watch them.*\n\n[image gardeners.jpg: \"Busily painting them red\"]\n\nJust as she came up to them she heard one of them say, \"Look out now, Five! Don't go\nsplashing paint over me like that!\"\n\n\"I couldn't help it,\" said Five, in a sulky tone; \"Seven jogged my elbow.\"\n\nOn which Seven looked up and said, \"That's right, Five! Always lay the blame on others!\"\n\n\"*You'd* better not talk!\" said Five. \"I heard the Queen say only yesterday you deserved\nto be beheaded!\"\n[set near]\n\n[if near][do: Stay and hear what for]\n*Alice stood watching them, to hear what he had deserved it for.*\n\n\"What for?\" said the one who had spoken first.\n\n\"That's none of *your* business, Two!\" said Seven.\n\n\"Yes, it *is* his business!\" said Five, \"and I'll tell him—it was for bringing the cook\ntulip-roots instead of onions.\"\n\nSeven flung down his brush, and had just begun \"Well, of all the unjust things—\" when his\neye chanced to fall upon Alice, and he checked himself suddenly: the others looked round\nalso, and all of them bowed low.\n[set seen]\n\n[if seen and not queen][do: Paint a rose red]\n*Alice took up the brush that Seven had flung down, and painted a rose red.*\n\nIt took a good deal of paint, and some of it ran down to her elbow. The three gardeners\nlooked at the rose, and then at Alice, and bowed again, lower than before.\n[set painted]\n\n[if seen][do: Ask why they paint the roses]\n*\"Would you tell me,\" said Alice, a little timidly, \"why you are painting those roses?\"*\n\nFive and Seven said nothing, but looked at Two. Two began in a low voice, \"Why the fact\nis, you see, Miss, this here ought to have been a *red* rose-tree, and we put a white one\nin by mistake; and if the Queen was to find it out, we should all have our heads cut off,\nyou know. So you see, Miss, we're doing our best, afore she comes, to—\"\n\nAt this moment Five, who had been anxiously looking across the garden, called out \"The\nQueen! The Queen!\" and the three gardeners instantly threw themselves flat upon their\nfaces. There was a sound of many footsteps.\n[set queen]\n\n[if queen][do: Look round for the Queen]\n*Alice looked round, eager to see the Queen.*\n\nSomething was coming along between the flower-beds, and it took up the whole of the path.\n[goto The Procession]\n\n## The Procession\n\n\nFirst came ten soldiers carrying clubs; these were all shaped like the three gardeners,\noblong and flat: next the ten courtiers; these were ornamented all over with diamonds,\nand walked two and two, as the soldiers did. After these came the royal children; there\nwere ten of them, and the little dears came jumping merrily along hand in hand, in\ncouples: they were all ornamented with hearts.\n\nNext came the guests, mostly Kings and Queens, and among them Alice recognised the White\nRabbit. Then followed the Knave of Hearts, carrying the King's crown on a crimson velvet\ncushion; and, last of all this grand procession, came THE KING AND QUEEN OF HEARTS.\n\n[if not met][do: Call to the White Rabbit]\n*Alice called to the White Rabbit, but not very loudly.*\n\nIt was talking in a hurried nervous manner, smiling at everything that was said, and went\nby without noticing her.\n\n[if not met][do: Lie down like the gardeners]\n*Alice was rather doubtful whether she ought not to lie down on her face like the three\ngardeners; so she lay down.*\n\nThere was nothing to be seen but grass. The footsteps came nearer, and then they stopped.\nSomebody turned her over, very carefully, with one foot. It was the Knave of Hearts.\n\n\"Get up!\" said the Queen, in a shrill, loud voice, and Alice instantly jumped up.\n\n\"Who is this?\" She said it to the Knave, who only bowed and smiled in reply.\n\n\"Idiot!\" said the Queen, tossing her head impatiently; and, turning to Alice, she went\non, \"What's your name, child?\"\n[set met]\n\n[if not met][do: Stand still and wait]\n*Alice stood still where she was, and waited.*\n\nShe could not remember ever having heard of a rule that one must lie down at processions;\n\"and besides, what would be the use of a procession,\" thought she, \"if people had all to\nlie down upon their faces, so that they couldn't see it?\"\n\nWhen the procession came opposite to Alice, they all stopped and looked at her, and the\nQueen said severely \"Who is this?\" She said it to the Knave of Hearts, who only bowed and\nsmiled in reply.\n\n\"Idiot!\" said the Queen, tossing her head impatiently; and, turning to Alice, she went\non, \"What's your name, child?\"\n[set met]\n\n[if met][do: Give a polite answer]\n*\"My name is Alice, so please your Majesty,\" said Alice very politely.*\n\n[if painted]\nShe put her hands behind her back, for there was red paint on them.\n\nBut she added, to herself, \"Why, they're only a pack of cards, after all. I needn't be\nafraid of them!\"\n\n\"And who are *these?*\" said the Queen, pointing to the three gardeners who were lying\nround the rose-tree; for, as they were lying on their faces, and the pattern on their\nbacks was the same as the rest of the pack, she could not tell whether they were\ngardeners, or soldiers, or courtiers, or three of her own children.\n[set asked]\n\n[if asked and not turned and not fury][do: Say that they are gardeners]\n*Alice said that they were the gardeners, and that they were very tired.*\n\nThe Queen looked at the three backs, and then at Alice, and did not seem to believe\neither. \"Turn them over!\" she said to the Knave.\n[set turned]\n\n[if asked and not turned][do: Say she cannot know]\n*\"How should I know?\" said Alice, surprised at her own courage. \"It's no business of\nmine.\"*\n\nThe Queen turned crimson with fury, and, after glaring at her for a moment like a wild\nbeast, screamed \"Off with her head! Off—\"\n[set fury]\n\n[if fury and not turned][do: Get behind the King]\n*Alice got behind the King, who was the nearest.*\n\nThe King laid his hand upon the Queen's arm, and timidly said \"Consider, my dear: she is\nonly a child!\"\n\nThe Queen turned angrily away from him, and said to the Knave \"Turn them over!\"\n[set turned]\n\n[if fury and not turned][do: Call it nonsense]\n*\"Nonsense!\" said Alice, very loudly and decidedly.*\n\nAnd the Queen was silent.\n\nThe King laid his hand upon her arm, and timidly said \"Consider, my dear: she is only a\nchild!\"\n\nThe Queen turned angrily away from him, and said to the Knave \"Turn them over!\"\n[set turned][set defied]\n\n[if turned and not running][do: Stand before the roses]\n*Alice stood before the rose-tree, and held out her skirt on both sides.*\n\nBut it was a large rose-tree, and she was only about a foot high. The Queen looked at the\nroses over her head.\n\n[if turned][do: See what the gardeners say]\n*Alice stood by to see what the gardeners would say for themselves.*\n\nThe Knave turned them over, very carefully, with one foot.\n\n\"Get up!\" said the Queen, and the three gardeners instantly jumped up, and began bowing\nto the King, the Queen, the royal children, and everybody else.\n\n\"Leave off that!\" screamed the Queen. \"You make me giddy.\" And then, turning to the\nrose-tree, she went on, \"What *have* you been doing here?\"\n\n\"May it please your Majesty,\" said Two, in a very humble tone, going down on one knee as\nhe spoke, \"we were trying—\"\n\n\"*I* see!\" said the Queen, who had meanwhile been examining the roses. \"Off with their\nheads!\" and the procession moved on, three of the soldiers remaining behind to execute\nthe unfortunate gardeners, who ran to Alice for protection.\n[set running]\n\n[if running and not croquet][do: Look the other way]\n*Alice was afraid of the soldiers, and looked the other way.*\n\nWhen she looked round again, there was nobody under the rose-tree. But a large flower-pot\nstood near, and it was shaking a little.\n\nThe three soldiers wandered about for a minute or two, looking for the gardeners, and then\nquietly marched off after the others.\n\n\"Are their heads off?\" shouted the Queen.\n\n\"Their heads are gone, if it please your Majesty!\" the soldiers shouted in reply.\n\n\"That's right!\" shouted the Queen. \"Can you play croquet?\"\n\nThe soldiers were silent, and looked at Alice, as the question was evidently meant for\nher.\n[set croquet]\n\n[if running and not croquet][do: Hide them in the flower-pot]\n*\"You shan't be beheaded!\" said Alice, and she put them into a large flower-pot that stood\nnear.*\n\nThe three soldiers wandered about for a minute or two, looking for them, and then quietly\nmarched off after the others.\n\n\"Are their heads off?\" shouted the Queen.\n\n\"Their heads are gone, if it please your Majesty!\" the soldiers shouted in reply.\n\n\"That's right!\" shouted the Queen. \"Can you play croquet?\"\n\nThe soldiers were silent, and looked at Alice, as the question was evidently meant for\nher.\n[set croquet][set saved]\n\n[if croquet][do: Shout that she can]\n*\"Yes!\" shouted Alice.*\n\n\"Come on, then!\" roared the Queen, and Alice joined the procession, wondering very much\nwhat would happen next.\n[goto A Very Fine Day]\n\n## A Very Fine Day\n\n\n\"It's—it's a very fine day!\" said a timid voice at her side. She was walking by the White\nRabbit, who was peeping anxiously into her face.\n\n[do: Agree that it is fine]\n*\"Very,\" said Alice.*\n\nThe Rabbit looked up at the sky, and over its shoulder at the Queen, and seemed glad that\nsomebody had settled it.\n\n[do: Look back at the rose-tree]\n*Alice looked back at the rose-tree.*\n\n[if saved]\nTwo, Five and Seven were looking out over the edge of the flower-pot. When they saw her,\nall of them bowed low, and went down again.\n\n[if not saved]\nThe flower-pot had left off shaking. Something red and white was looking out over the edge\nof it, and went down again as soon as she turned her head.\n\n[do: Ask where the Duchess is]\n*\"Where's the Duchess?\" said Alice.*\n\n\"Hush! Hush!\" said the Rabbit in a low, hurried tone. He looked anxiously over his shoulder\nas he spoke, and then raised himself upon tiptoe, put his mouth close to her ear, and\nwhispered \"She's under sentence of execution.\"\n[set sentence]\n\n[if sentence][do: Ask what for]\n*\"What for?\" said Alice.*\n\n\"Did you say 'What a pity!'?\" the Rabbit asked.\n\n\"No, I didn't,\" said Alice: \"I don't think it's at all a pity. I said 'What for?'\"\n\n\"She boxed the Queen's ears—\" the Rabbit began.\n\nAlice gave a little scream of laughter.\n\n\"Oh, hush!\" the Rabbit whispered in a frightened tone. \"The Queen will hear you! You see,\nshe came rather late, and the Queen said—\"\n\n[if sentence][do: Walk on with the procession]\n*Alice walked on beside the Rabbit, and kept step with the soldiers.*\n\n\"Get to your places!\" shouted the Queen in a voice of thunder, and people began running\nabout in all directions, tumbling up against each other; however, they got settled down in\na minute or two, and the game began.\n[goto The Croquet-Ground]\n\n## The Croquet-Ground\n\n\nAlice thought she had never seen such a curious croquet-ground in her life; it was all\nridges and furrows; the balls were live hedgehogs, the mallets live flamingoes, and the\nsoldiers had to double themselves up and to stand on their hands and feet, to make the\narches.\n\n[do: Take hold of the flamingo]\n*The chief difficulty Alice found at first was in managing her flamingo: she succeeded in\ngetting its body tucked away, comfortably enough, under her arm, with its legs hanging\ndown.*\n\n[image flamingo.jpg: \"Under her arm, with its legs hanging down\"]\n\nBut generally, just as she had got its neck nicely straightened out, and was going to give\nthe hedgehog a blow with its head, it *would* twist itself round and look up in her face,\nwith such a puzzled expression that she could not help bursting out laughing.\n[set flamingo]\n\n[if flamingo][do: Aim at the hedgehog once more]\n*She got the flamingo's head down, and was going to begin again.*\n\nBut it was very provoking to find that the hedgehog had unrolled itself, and was in the\nact of crawling away.\n[set crawled]\n\n[if crawled][do: Look for the next arch]\n*Alice looked about for the arch she had got to go through next.*\n\nThere was generally a ridge or furrow in the way wherever she wanted to send the hedgehog\nto, and, as the doubled-up soldiers were always getting up and walking off to other parts\nof the ground, Alice soon came to the conclusion that it was a very difficult game indeed.\n\n[do: Wait for her turn]\n*Alice stood and waited for her turn.*\n\nThe players all played at once without waiting for turns, quarrelling all the while, and\nfighting for the hedgehogs; and in a very short time the Queen was in a furious passion,\nand went stamping about, and shouting \"Off with his head!\" or \"Off with her head!\" about\nonce in a minute.\n\nAlice began to feel very uneasy: she knew that it might happen any minute, \"and then,\"\nthought she, \"what would become of me? They're dreadfully fond of beheading people here;\nthe great wonder is, that there's any one left alive!\"\n[set uneasy]\n\n[if uneasy][do: Look for a way of escape]\n*She looked about for some way of escape, and wondered whether she could get away without\nbeing seen.*\n\nThen she noticed a curious appearance in the air.\n\n[image grin.jpg: \"A curious appearance in the air\"]\n\nIt puzzled her very much at first, but, after watching it a minute or two, she made it out\nto be a grin, and she said to herself \"It's the Cheshire Cat: now I shall have somebody to\ntalk to.\"\n[goto A Grin in the Air]\n\n## A Grin in the Air\n\n\n\"How are you getting on?\" said the Cat, as soon as there was mouth enough for it to speak\nwith.\n\n[if not head][do: Answer the mouth]\n*Alice told the mouth that she was not getting on at all.*\n\nThe mouth went on grinning. It had not heard a word.\n\n[do: Wait for the ears]\n*Alice waited till the eyes appeared, and then nodded.*\n\n\"It's no use speaking to it,\" she thought, \"till its ears have come, or at least one of\nthem.\" In another minute the whole head appeared, and then Alice put down her flamingo,\nfeeling very glad she had someone to listen to her. The Cat seemed to think that there was\nenough of it now in sight, and no more of it appeared.\n[set head]\n\n[if head][do: Complain of the game]\n*\"I don't think they play at all fairly,\" Alice began, in rather a complaining tone.*\n\n\"And they all quarrel so dreadfully one can't hear oneself speak—and they don't seem to\nhave any rules in particular; at least, if there are, nobody attends to them—and you've no\nidea how confusing it is all the things being alive; for instance, there's the arch I've\ngot to go through next walking about at the other end of the ground—and I should have\ncroqueted the Queen's hedgehog just now, only it ran away when it saw mine coming!\"\n\n\"How do you like the Queen?\" said the Cat in a low voice.\n[set like]\n\n[if like][do: Say how she likes the Queen]\n*\"Not at all,\" said Alice: \"she's so extremely—\"*\n\nJust then she noticed that the Queen was close behind her, listening.\n[set behind]\n\n[if behind and not king][do: Say something else instead]\n*So she went on, \"—likely to win, that it's hardly worth while finishing the game.\"*\n\nThe Queen smiled and passed on.\n\n\"Who *are* you talking to?\" said the King, going up to Alice, and looking at the Cat's head\nwith great curiosity.\n[set king]\n\n[if behind and not king][do: Finish it as she began]\n*Alice finished the sentence just as she had meant to.*\n\nThe Queen turned crimson. \"Off with her head!\" she screamed, and walked off without\nwaiting to see it done; and as she had not said who was to do it, nobody did.\n\n\"Who *are* you talking to?\" said the King, going up to Alice, and looking at the Cat's head\nwith great curiosity.\n[set king][set defied]\n\n[if king][do: Introduce the Cat]\n*\"It's a friend of mine—a Cheshire Cat,\" said Alice: \"allow me to introduce it.\"*\n\n\"I don't like the look of it at all,\" said the King: \"however, it may kiss my hand if it\nlikes.\"\n\n\"I'd rather not,\" the Cat remarked.\n\n\"Don't be impertinent,\" said the King, \"and don't look at me like that!\" He got behind\nAlice as he spoke.\n[set hiding]\n\n[if hiding][do: Stay between the two]\n*Alice stayed where she was. \"A cat may look at a king,\" she said. \"I've read that in some\nbook, but I don't remember where.\"*\n\n\"Well, it must be removed,\" said the King very decidedly, and he called the Queen, who was\npassing at the moment, \"My dear! I wish you would have this cat removed!\"\n\nThe Queen had only one way of settling all difficulties, great or small. \"Off with his\nhead!\" she said, without even looking round.\n\n\"I'll fetch the executioner myself,\" said the King eagerly, and he hurried off.\n[set fetched]\n\n[if fetched][do: Ask how to get away unseen]\n*Alice asked the Cat, in a whisper, how one could get away from here without being seen.*\n\nThe Cat only grinned; and then it vanished quite slowly, beginning with the tips of its\nears, and ending with the grin. In another minute it had all come back again, and was\nlooking at Alice, as if it were her turn.\n[set shown]\n\n[if shown][do: Vanish as the Cat does]\n*Alice shut her eyes, and tried. She had no tail to begin with, so she began with the tips\nof her shoes.*\n\nIt was quite easy. Her shoes went, and her stockings, and her skirt with the pocket and\nthe mushroom in it; and when the Queen came stamping by, and shouted \"Off with her head!\"\nit was just going of itself.\n\nThe flamingo looked round for her in a puzzled way, and flew up into a tree. Nobody missed\na turn. But over the croquet-ground there were two grins in the air, side by side; and when\nthe Cat's had gone, the other one remained some time after the rest of Alice.\n[end Some Time After the Rest: You learned from the Cheshire Cat how to get away without being seen, and vanished quite slowly, beginning with the shoes. Your smile was the last to go.]\n\n[if fetched][do: Go back to the game]\n*Alice thought she might as well go back, and see how the game was going on.*\n\nHer hedgehog was engaged in a fight with another hedgehog, and her flamingo was gone across to\nthe other side of the garden, where Alice could see it trying in a helpless\nsort of way to fly up into a tree.\n\nBy the time she had caught the flamingo and brought it back, the fight was over, and both\nthe hedgehogs were out of sight. So she tucked it away under her arm, that it might not\nescape again, and went back for a little more conversation with her friend.\n[goto The Dispute]\n\n## The Dispute\n\n\nWhen she got back to the Cheshire Cat, she was surprised to find quite a large crowd\ncollected round it: there was a dispute going on between the executioner, the King, and the\nQueen, who were all talking at once, while all the rest were quite silent, and looked very\nuncomfortable.\n\n[image argument.jpg: \"All talking at once\"]\n\nThe moment Alice appeared, she was appealed to by all three to settle the question.\n\n[do: Listen to the executioner]\n*Alice listened to the executioner.*\n\nThe executioner's argument was, that you couldn't cut off a head unless there was a body to\ncut it off from: that he had never had to do such a thing before, and he wasn't going to\nbegin at *his* time of life.\n[set first]\n\n[if first][do: Agree with the executioner]\n*Alice said that there was a good deal in that.*\n\nThe executioner made her a bow. The King said that there was nothing in it at all, and that\nshe was only a child.\n\n[do: Listen to the King]\n*Alice listened to the King.*\n\nThe King's argument was, that anything that had a head could be beheaded, and that you\nweren't to talk nonsense.\n[set second]\n\n[if second][do: Agree with the King]\n*Alice said that the Cat certainly had a head.*\n\nThe Cat grinned with the whole of it. The executioner sat down upon the grass, and asked\nthe King to show him how it was done.\n\n[do: Listen to the Queen]\n*Alice listened to the Queen, which was the easiest, as she was the loudest.*\n\nThe Queen's argument was, that if something wasn't done about it in less than no time she'd\nhave everybody executed, all round. It was this last remark that had made the whole party\nlook so grave and anxious.\n[set third]\n\n[if third][do: Agree with the Queen]\n*Alice said that something ought certainly to be done about it.*\n\nEverybody looked graver than before, and the executioner began to count them.\n\n[if first or second or third][do: Say whose cat it is]\n*Alice could think of nothing else to say but \"It belongs to the Duchess: you'd better ask\nher about it.\"*\n\n\"She's in prison,\" the Queen said to the executioner: \"fetch her here.\" And the executioner\nwent off like an arrow.\n\nThe Cat's head began fading away the moment he was gone, and, by the time he had come back\nwith the Duchess, it had entirely disappeared; so the King and the executioner ran wildly\nup and down looking for it, while the rest of the party went back to the game.\n[goto Arm in Arm]\n\n## Arm in Arm\n\n\n\"You can't think how glad I am to see you again, you dear old thing!\" said the Duchess, as\nshe tucked her arm affectionately into Alice's, and they walked off together.\n\nAlice was very glad to find her in such a pleasant temper, and thought to herself that\nperhaps it was only the pepper that had made her so savage when they met in the kitchen.\n\n[do: Think about pepper]\n*\"When I'm a Duchess,\" she said to herself, (not in a very hopeful tone though), \"I won't\nhave any pepper in my kitchen at all.\"*\n\n\"Soup does very well without—Maybe it's always pepper that makes people hot-tempered,\" she\nwent on, very much pleased at having found out a new kind of rule, \"and vinegar that makes\nthem sour—and camomile that makes them bitter—and—and barley-sugar and such things that\nmake children sweet-tempered.\"\n\nShe had quite forgotten the Duchess by this time, and was a little startled when she heard\nher voice close to her ear. \"You're thinking about something, my dear, and that makes you\nforget to talk. I can't tell you just now what the moral of that is, but I shall remember\nit in a bit.\"\n[set pepper]\n\n[if pepper][do: Say perhaps it has none]\n*\"Perhaps it hasn't one,\" Alice ventured to remark.*\n\n\"Tut, tut, child!\" said the Duchess. \"Everything's got a moral, if only you can find it.\"\nAnd she squeezed herself up closer to Alice's side as she spoke.\n\n[image moral.jpg: \"Everything's got a moral, if only you can find it\"]\n\nAlice did not much like keeping so close to her: first, because the Duchess was *very* ugly;\nand secondly, because she was exactly the right height to rest her chin upon Alice's\nshoulder, and it was an uncomfortably sharp chin. However, she did not like to be rude, so\nshe bore it as well as she could.\n\n[if pepper][do: Tell her about the pepper]\n*Alice told the Duchess her new rule, about the pepper, and the vinegar, and the\nbarley-sugar.*\n\nThe Duchess was so much pleased with it that she stood still. There was a moral in that, she\nwas sure, and a very large one, if only the two of them could find it; and she took a firmer\nhold of Alice's arm.\n[set search]\n\n[if search][do: Help her to find the moral]\n*Alice thought it over, and began, \"And the moral of that is—\"*\n\nIt was quite a long one. The Duchess said it was better than any of her own, and asked for\nanother. Alice found one in the flamingo, and two in the hedgehogs; and it was so easy, when\none had once begun, that she could not leave off.\n\nBy and by there stood the Queen in front of them, with her arms folded, frowning like a\nthunderstorm. They told her what the moral of that was, and then they told her the moral of\nher shouting. Nobody had ever done that to the Queen before. She put her fingers in her ears,\nand ran.\n\nAnd the two of them walked on, arm in arm, and are walking still. There is always one moral\nmore. But Alice has begun to rest her chin on people's shoulders, and it is getting to be\nrather a sharp one.\n[end Everything's Got a Moral: You helped the Duchess to find the moral of the pepper, and then you could not leave off. The moral of that is not known yet.]\n\n[do: Talk about the game]\n*\"The game's going on rather better now,\" she said, by way of keeping up the conversation a\nlittle.*\n\n\"'Tis so,\" said the Duchess: \"and the moral of that is—'Oh, 'tis love, 'tis love, that makes\nthe world go round!'\"\n[set world]\n\n[if world][do: Say what makes it go round]\n*\"Somebody said,\" Alice whispered, \"that it's done by everybody minding their own\nbusiness!\"*\n\n\"Ah, well! It means much the same thing,\" said the Duchess, digging her sharp little chin\ninto Alice's shoulder as she added, \"and the moral of *that* is—'Take care of the sense, and\nthe sounds will take care of themselves.'\"\n\n\"How fond she is of finding morals in things!\" Alice thought to herself.\n\n\"I dare say you're wondering why I don't put my arm round your waist,\" the Duchess said after\na pause: \"the reason is, that I'm doubtful about the temper of your flamingo. Shall I try the\nexperiment?\"\n[set experiment]\n\n[if experiment and not mustard][do: Warn her of the flamingo]\n*\"He might bite,\" Alice cautiously replied, not feeling at all anxious to have the experiment\ntried.*\n\n\"Very true,\" said the Duchess: \"flamingoes and mustard both bite. And the moral of that\nis—'Birds of a feather flock together.'\"\n[set mustard]\n\n[if experiment and not mustard][do: Let her try it]\n*Alice said nothing, and the Duchess tried the experiment.*\n\nIt was soon over. The Duchess took back her arm, and looked at it, and the flamingo looked\nthe other way.\n\n\"Flamingoes and mustard both bite,\" said the Duchess. \"And the moral of that is—'Birds of a\nfeather flock together.'\"\n[set mustard]\n\n[if mustard][do: Say what mustard is]\n*\"Only mustard isn't a bird,\" Alice remarked. \"It's a mineral, I think.\"*\n\n\"Of course it is,\" said the Duchess, who seemed ready to agree to everything that Alice said;\n\"there's a large mustard-mine near here. And the moral of that is—'The more there is of mine,\nthe less there is of yours.'\"\n\n\"Oh, I know!\" exclaimed Alice, who had not attended to this last remark, \"it's a vegetable. It\ndoesn't look like one, but it is.\"\n\n\"I quite agree with you,\" said the Duchess; \"and the moral of that is—'Be what you would seem\nto be'—or if you'd like it put more simply—'Never imagine yourself not to be otherwise than\nwhat it might appear to others that what you were or might have been was not otherwise than\nwhat you had been would have appeared to them to be otherwise.'\"\n\n[after 2][do: Think of something else]\n*Alice walked on, and thought of something else.*\n\n\"Thinking again?\" the Duchess asked, with another dig of her sharp little chin.\n\n\"I've a right to think,\" said Alice sharply, for she was beginning to feel a little worried.\n\n\"Just about as much right,\" said the Duchess, \"as pigs have to fly; and the m—\"\n\nBut here, to Alice's great surprise, the Duchess's voice died away, even in the middle of her\nfavourite word 'moral,' and the arm that was linked into hers began to tremble.\n[goto Fair Warning]\n\n## Fair Warning\n\n\nAlice looked up, and there stood the Queen in front of them, with her arms folded, frowning\nlike a thunderstorm.\n\n\"A fine day, your Majesty!\" the Duchess began in a low, weak voice.\n\n\"Now, I give you fair warning,\" shouted the Queen, stamping on the ground as she spoke;\n\"either you or your head must be off, and that in about half no time! Take your choice!\"\n\nThe Duchess took her choice, and was gone in a moment.\n\n\"Let's go on with the game,\" the Queen said to Alice.\n\n[if not playing][do: Say that the hedgehog is gone]\n*Alice said that her hedgehog had run away, and all the arches too.*\n\nThe Queen looked at her as if this had nothing to do with croquet.\n\n[do: Follow the Queen back]\n*Alice was too much frightened to say a word more, but slowly followed her back to the\ncroquet-ground.*\n\nThe other guests had taken advantage of the Queen's absence, and were resting in the shade:\nhowever, the moment they saw her, they hurried back to the game, the Queen merely remarking\nthat a moment's delay would cost them their lives.\n\nShe had already sentenced three of the players to be executed for having missed their turns,\nand the game was in such confusion that Alice never knew whether it was her turn or not.\n[set playing]\n\n[if playing and not turtle][do: Wait to be told]\n*Alice stood quite still, and waited for somebody to tell her that it was her turn.*\n\nThe Queen came stamping along the line of players. She stopped in front of Alice, and looked at\nher, and then at the flamingo, and began to turn crimson. Two of the arches looked up.\n[set missed]\n\n[if missed and not turtle and not whose][do: Beg the Queen's pardon]\n*Alice was so much frightened that she begged her Majesty's pardon, and said it should not\nhappen again.*\n\n\"Off with her head!\" shouted the Queen; and the two arches got up, and took Alice into custody.\n\nIt was not at all a bad place. All those who were under sentence of execution sat in a row in\nthe shade, and there was one more of them every minute, till there was nobody left to play but\nthe King and the Queen, and no arches to play with. Then the Queen left off, quite out of\nbreath, and walked away to see what could be done about it.\n\nThe King waited till she was out of sight. \"You are all pardoned,\" he said in a low voice, to\nthe company generally.\n\nSo they all got up, and bowed, and went home on tiptoe, before she could come back; and as Alice\nwas pardoned with the rest of them, she had to go too. The last one shut the garden door\nbehind her.\n[end You Are All Pardoned: You begged the Queen's pardon for not knowing your turn, and were put under sentence of execution with everybody else. The King pardoned all of you, and sent you home.]\n\n[if missed and not turtle][do: Ask her whose turn it is]\n*Alice looked up at the Queen, and asked her whose turn it was.*\n\nThe Queen opened her mouth to shout, and shut it again. She did not know, and nobody had ever\nasked her before. She went off to quarrel with somebody else.\n[set whose][set defied]\n\n[if playing][do: Play on without a hedgehog]\n*Alice played on as well as she could, without a hedgehog.*\n\nAll the time they were playing the Queen never left off quarrelling with the other players, and\nshouting \"Off with his head!\" or \"Off with her head!\" Those whom she sentenced were taken into\ncustody by the soldiers, who of course had to leave off being arches to do this, so that by the\nend of half an hour or so there were no arches left, and all the players, except the King, the\nQueen, and Alice, were in custody and under sentence of execution.\n\nThen the Queen left off, quite out of breath, and said to Alice, \"Have you seen the Mock Turtle\nyet?\"\n[set turtle]\n\n[if turtle][do: Say she never heard of one]\n*\"No,\" said Alice. \"I don't even know what a Mock Turtle is.\"*\n\n\"It's the thing Mock Turtle Soup is made from,\" said the Queen.\n\n\"I never saw one, or heard of one,\" said Alice.\n\n\"Come on, then,\" said the Queen, \"and he shall tell you his history.\"\n\nAs they walked off together, Alice heard the King say in a low voice, to the company generally,\n\"You are all pardoned.\"\n\n\"Come, *that's* a good thing!\" she said to herself, for she had felt quite unhappy at the number\nof executions the Queen had ordered.\n[goto Asleep in the Sun]\n\n## Asleep in the Sun\n\n\nThey very soon came upon a Gryphon, lying fast asleep in the sun.\n\n[image mock-turtle.jpg: \"Up, lazy thing!\"]\n\n\"Up, lazy thing!\" said the Queen, \"and take this young lady to see the Mock Turtle, and to hear\nhis history. I must go back and see after some executions I have ordered;\" and she walked off,\nleaving Alice alone with the Gryphon.\n\n[if not fun][do: Go after the Queen]\n*Alice went a little way after the Queen.*\n\nShe could hear her shouting already, though there was nobody left to shout at; so she turned\nround, and came back.\n\n[do: Stay with the Gryphon]\n*Alice did not quite like the look of the creature, but on the whole she thought it would be\nquite as safe to stay with it as to go after that savage Queen: so she waited.*\n\nThe Gryphon sat up and rubbed its eyes: then it watched the Queen till she was out of sight:\nthen it chuckled. \"What fun!\" said the Gryphon, half to itself, half to Alice.\n[set fun]\n\n[if fun][do: Ask what the fun is]\n*\"What is the fun?\" said Alice.*\n\n\"Why, *she*,\" said the Gryphon. \"It's all her fancy, that: they never executes nobody, you know.\nCome on!\"\n[set fancy]\n\n[if fancy][do: Go with the Gryphon]\n*\"Everybody says 'come on!' here,\" thought Alice, as she went slowly after it: \"I never was so\nordered about in all my life, never!\"*\n\nIt led her down to the sea-shore.\n[goto The Mock Turtle]\n\n## The Mock Turtle\n\n\nThey had not gone far before they saw the Mock Turtle in the distance, sitting sad and lonely on\na little ledge of rock, and, as they came nearer, Alice could hear him sighing as if his heart\nwould break. She pitied him deeply.\n\n[if not seated][do: Ask what his sorrow is]\n*\"What is his sorrow?\" she asked the Gryphon.*\n\n\"It's all his fancy, that: he hasn't got no sorrow, you know. Come on!\"\n\n[do: Go up to the Mock Turtle]\n*So they went up to the Mock Turtle.*\n\nHe looked at them with large eyes full of tears, but said nothing.\n\n\"This here young lady,\" said the Gryphon, \"she wants for to know your history, she do.\"\n\n\"I'll tell it her,\" said the Mock Turtle in a deep, hollow tone: \"sit down, both of you, and\ndon't speak a word till I've finished.\"\n\nSo they sat down, and nobody spoke for some minutes.\n[set seated]\n\n[if seated][do: Wait for him to begin]\n*Alice thought to herself, \"I don't see how he can ever finish, if he doesn't begin.\" But she\nwaited patiently.*\n\n\"Once,\" said the Mock Turtle at last, with a deep sigh, \"I was a real Turtle.\"\n\nThese words were followed by a very long silence, broken only by an occasional exclamation of\n\"Hjckrrh!\" from the Gryphon, and the constant heavy sobbing of the Mock Turtle.\n\nAt last the Gryphon said to the Mock Turtle, \"Drive on, old fellow! Don't be all day about it!\"\nand he went on in these words:\n\n\"Yes, we went to school in the sea, though you mayn't believe it—\"\n[set school]\n\n[if school][do: Say she does believe it]\n*\"I never said I didn't!\" interrupted Alice.*\n\n\"You did,\" said the Mock Turtle.\n\n\"Hold your tongue!\" added the Gryphon, before Alice could speak again. The Mock Turtle went on.\n\n\"We had the best of educations—in fact, we went to school every day—\"\n[set daily]\n\n[if daily][do: Say she goes to school too]\n*\"I've been to a day-school, too,\" said Alice; \"you needn't be so proud as all that.\"*\n\n\"With extras?\" asked the Mock Turtle a little anxiously.\n\n\"Yes,\" said Alice, \"we learned French and music.\"\n\n\"And washing?\" said the Mock Turtle.\n\n\"Certainly not!\" said Alice indignantly.\n\n\"Ah! then yours wasn't a really good school,\" said the Mock Turtle in a tone of great relief.\n\"Now at *ours* they had at the end of the bill, 'French, music, *and washing*—extra.'\"\n\n\"You couldn't have wanted it much,\" said Alice; \"living at the bottom of the sea.\"\n\n\"I couldn't afford to learn it,\" said the Mock Turtle with a sigh. \"I only took the regular\ncourse.\"\n[set course]\n\n[if course][do: Ask what he did learn]\n*\"What was that?\" inquired Alice.*\n\n\"Reeling and Writhing, of course, to begin with,\" the Mock Turtle replied; \"and then the\ndifferent branches of Arithmetic—Ambition, Distraction, Uglification, and Derision.\"\n[set sums]\n\n[if sums][do: Ask about Uglification]\n*\"I never heard of 'Uglification,'\" Alice ventured to say. \"What is it?\"*\n\nThe Gryphon lifted up both its paws in surprise. \"What! Never heard of uglifying!\" it exclaimed.\n\"You know what to beautify is, I suppose?\"\n\n\"Yes,\" said Alice doubtfully: \"it means—to—make—anything—prettier.\"\n\n\"Well, then,\" the Gryphon went on, \"if you don't know what to uglify is, you *are* a simpleton.\"\n\n[if sums][do: Ask what else he learned]\n*She turned to the Mock Turtle, and said \"What else had you to learn?\"*\n\n\"Well, there was Mystery,\" the Mock Turtle replied, counting off the subjects on his flappers,\n\"—Mystery, ancient and modern, with Seaography: then Drawling—the Drawling-master was an old\nconger-eel, that used to come once a week: *he* taught us Drawling, Stretching, and Fainting in\nCoils.\"\n[set mystery]\n\n[if mystery][do: Ask about the hours]\n*\"And how many hours a day did you do lessons?\" said Alice, in a hurry to change the subject.*\n\n\"Ten hours the first day,\" said the Mock Turtle: \"nine the next, and so on.\"\n\n\"What a curious plan!\" exclaimed Alice.\n\n\"That's the reason they're called lessons,\" the Gryphon remarked: \"because they lessen from day to\nday.\"\n[set lessen]\n\n[if lessen][do: Ask about the eleventh day]\n*This was quite a new idea to Alice, and she thought it over a little before she made her next\nremark. \"Then the eleventh day must have been a holiday?\"*\n\n\"Of course it was,\" said the Mock Turtle.\n\n\"And how did you manage on the twelfth?\" Alice went on eagerly.\n\nBut to that there was no answer.\n\n[if sums][do: Ask about their games]\n*Alice asked whether they had never had any games.*\n\n\"That's enough about lessons,\" the Gryphon interrupted in a very decided tone: \"tell her something\nabout the games now.\"\n[goto The Lobster Quadrille]\n\n## The Lobster Quadrille\n\n\nThe Mock Turtle sighed deeply, and drew the back of one flapper across his eyes. He looked at\nAlice, and tried to speak, but for a minute or two sobs choked his voice. \"Same as if he had a\nbone in his throat,\" said the Gryphon: and it set to work shaking him and punching him in the\nback. At last the Mock Turtle recovered his voice, and, with tears running down his cheeks, he\nwent on again:\n\n\"You may not have lived much under the sea—\" (\"I haven't,\" said Alice) \"—and perhaps you were\nnever even introduced to a lobster—\" (\"No, never,\" said Alice) \"—so you can have no idea what a\ndelightful thing a Lobster Quadrille is!\"\n\n[do: Ask what dance that is]\n*\"No, indeed,\" said Alice. \"What sort of a dance is it?\"*\n\n\"Why,\" said the Gryphon, \"you first form into a line along the sea-shore—\"\n\n\"Two lines!\" cried the Mock Turtle. \"Seals, turtles, salmon, and so on; then, when you've cleared\nall the jelly-fish out of the way—\"\n\n\"*That* generally takes some time,\" interrupted the Gryphon.\n\n\"—you advance twice—\"\n\n\"Each with a lobster as a partner!\" cried the Gryphon.\n\n\"Of course,\" the Mock Turtle said: \"advance twice, set to partners—\"\n\n\"—change lobsters, and retire in same order,\" continued the Gryphon.\n\n\"Then, you know,\" the Mock Turtle went on, \"you throw the—\"\n\n\"The lobsters!\" shouted the Gryphon, with a bound into the air.\n\n\"—as far out to sea as you can—\"\n\n\"Swim after them!\" screamed the Gryphon.\n\n\"Turn a somersault in the sea!\" cried the Mock Turtle, capering wildly about.\n\n\"Change lobsters again!\" yelled the Gryphon at the top of its voice.\n\n\"Back to land again, and that's all the first figure,\" said the Mock Turtle, suddenly dropping his\nvoice; and the two creatures, who had been jumping about like mad things all this time, sat down\nagain very sadly and quietly, and looked at Alice.\n[set figure]\n\n[if figure][do: Say it must be very pretty]\n*\"It must be a very pretty dance,\" said Alice timidly.*\n\n\"Would you like to see a little of it?\" said the Mock Turtle.\n\n\"Very much indeed,\" said Alice.\n\n\"Come, let's try the first figure!\" said the Mock Turtle to the Gryphon. \"We can do without\nlobsters, you know. Which shall sing?\"\n\n\"Oh, *you* sing,\" said the Gryphon. \"I've forgotten the words.\"\n\nSo they began solemnly dancing round and round Alice, every now and then treading on her toes when\nthey passed too close, and waving their forepaws to mark the time, while the Mock Turtle sang\nthis, very slowly and sadly:\n\n[image quadrille.jpg: \"So they began solemnly dancing\"]\n\n| \"'Will you walk a little faster?' said a whiting to a snail.\n| 'There's a porpoise close behind us, and he's treading on my tail.\n| See how eagerly the lobsters and the turtles all advance!\n| They are waiting on the shingle—will you come and join the dance?\n| Will you, won't you, will you, won't you, will you join the dance?\n| Will you, won't you, will you, won't you, won't you join the dance?'\"\n[set danced]\n\n[if danced and not trial][do: Tell them her adventures]\n*\"I could tell you my adventures—beginning from this morning,\" said Alice a little timidly: \"but\nit's no use going back to yesterday, because I was a different person then.\"*\n\n\"Explain all that,\" said the Mock Turtle.\n\n\"No, no! The adventures first,\" said the Gryphon in an impatient tone: \"explanations take such a\ndreadful time.\"\n\nSo Alice began telling them her adventures from the time when she first saw the White Rabbit. She was a little nervous about it just at first, but she gained courage as she went on.\n\n\"It's all about as curious as it can be,\" said the Gryphon.\n\n\"I should like to hear her try and repeat something now,\" said the Mock Turtle. \"Tell her to begin.\"\nHe looked at the Gryphon as if he thought it had some kind of authority over Alice.\n\n\"Stand up and repeat ''Tis the voice of the sluggard,'\" said the Gryphon.\n[set repeat]\n\n[if repeat and not trial][do: Stand up and repeat it]\n*\"How the creatures order one about, and make one repeat lessons!\" thought Alice; \"I might as well be\nat school at once.\" However, she got up, and began to repeat it.*\n\nBut her head was so full of the Lobster Quadrille, that she hardly knew what she was saying, and the\nwords came very queer indeed:\n\n| \"'Tis the voice of the Lobster; I heard him declare,\n| 'You have baked me too brown, I must sugar my hair.'\n| As a duck with its eyelids, so he with his nose\n| Trims his belt and his buttons, and turns out his toes.\"\n\n\"That's different from what *I* used to say when I was a child,\" said the Gryphon.\n\n\"Well, I never heard it before,\" said the Mock Turtle; \"but it sounds uncommon nonsense.\"\n\nAlice said nothing; she had sat down with her face in her hands, wondering if anything would *ever*\nhappen in a natural way again.\n\n[if danced and not trial][do: Ask for the second figure]\n*Alice said that she would like to see the second figure too.*\n\nThe two creatures got up, and took their places along the sea-shore, one on each side of her, and the\nMock Turtle held out a flapper. The second figure, it seemed, could not be looked at. One had to be in\nit; and the tide was just coming in over the shingle.\n[set invited]\n\n[if invited][do: Join the dance]\n*Alice took hold of the flapper, and joined the dance.*\n\nThey advanced twice, and set to partners, and when they had come to the edge of the water they did not\nleave off.\n\n| \"'What matters it how far we go?' his scaly friend replied.\n| 'There is another shore, you know, upon the other side.\n| Will you, won't you, will you, won't you, will you join the dance?\n| Will you, won't you, will you, won't you, won't you join the dance?'\"\n\nSomebody was calling something from the land, about a trial, but it was a long way off. At the bottom of\nthe sea there were two lines waiting, and one place was empty. After that Alice had the best of\neducations, and went to school in the sea every day.\n\nWhat trial it was, she does not know to this day.\n[end Will You Join the Dance?: You joined the second figure of the Lobster Quadrille, and it went on into the sea. You had the best of educations there, and missed the trial.]\n\n[if danced][do: Ask for a song]\n*Alice asked for a song, if the Mock Turtle would be so kind, and she asked so eagerly that the Gryphon\nwas rather offended.*\n\n\"Hm! No accounting for tastes!\" it said. \"Sing her 'Turtle Soup,' will you, old fellow?\"\n\nThe Mock Turtle sighed deeply, and began, in a voice sometimes choked with sobs, to sing this:\n\n| \"Beautiful Soup, so rich and green,\n| Waiting in a hot tureen!\n| Who for such dainties would not stoop?\n| Soup of the evening, beautiful Soup!\n| Soup of the evening, beautiful Soup!\"\n\n\"Chorus again!\" cried the Gryphon, and the Mock Turtle had just begun to repeat it, when a cry of \"The\ntrial's beginning!\" was heard in the distance.\n\n\"Come on!\" cried the Gryphon, and took Alice by the hand.\n[set trial]\n\n[if trial][do: Run to the trial]\n*\"What trial is it?\" Alice panted as she ran.*\n\nBut the Gryphon only answered \"Come on!\" and ran the faster, without waiting for the end of the song.\n[goto The Court]\n\n## The Court\n\n\nThe King and Queen of Hearts were seated on their throne when they arrived, with a great crowd assembled\nabout them—all sorts of little birds and beasts, as well as the whole pack of cards: the Knave was\nstanding before them, in chains, with a soldier on each side to guard him; and near the King was the\nWhite Rabbit, with a trumpet in one hand, and a scroll of parchment in the other.\n\nIn the very middle of the court was a table, with a large dish of tarts upon it.\n\n[if saved]\nTwo, Five and Seven were there too, in the last row, with their heads on. They bowed low when they saw\nAlice.\n\n[do: Look at the tarts]\n*Alice looked at the tarts.*\n\nThey looked so good, that it made Alice quite hungry to look at them—\"I wish they'd get the trial done,\"\nshe thought, \"and hand round the refreshments!\" But there seemed to be no chance of this.\n[set hungry]\n\n[if hungry][do: Go nearer to the table]\n*Alice went up to the table in the very middle of the court.*\n\nNobody was looking that way, except the Knave. One of the tarts lay a little apart from the others, just\nat the edge of the dish, and the place beside it was empty already.\n[set edge]\n\n[if edge][do: Take the tart]\n*Alice looked to the right and to the left, and then she took the tart, and ate it.*\n\nIt was a very good tart. When she had finished it, the whole court was looking at her, and there was not a\nsound but the squeaking of pencils.\n\nThe chains were taken off the Knave, who bowed and smiled, and were put upon Alice. The White Rabbit\nscratched out a name on his scroll, and wrote in another, and blew three blasts on the trumpet; and then\nthere was a trial about it. It was a very long one. Nobody knew anything of the business, but everybody gave\nevidence; and as the tarts were evidence too, they were handed round to the jury, again and again, till the\ndish was empty.\n\n\"Consider your verdict,\" the King said. But by that time there was nothing left to have a trial about; so\nthe Queen went in to make some more, and Alice was told that she might go home.\n[end And Took Them Quite Away: You were hungry, and took a tart from the dish in the middle of the court. They tried you for it instead of the Knave, until the tarts were all eaten.]\n\n[do: Look at the Knave of Hearts]\n*Alice looked at the Knave of Hearts.*\n\nHe bowed as well as he could in chains, and smiled; and then he looked at the tarts, and left off smiling.\n\n[do: Find out who is who]\n*Alice had never been in a court of justice before, but she had read about them in books, and she was quite\npleased to find that she knew the name of nearly everything there.*\n\n\"That's the judge,\" she said to herself, \"because of his great wig.\" The judge, by the way, was the King;\nand as he wore his crown over the wig, he did not look at all comfortable.\n\n\"And that's the jury-box,\" thought Alice, \"and those twelve creatures,\" (she was obliged to say \"creatures,\"\nyou see, because some of them were animals, and some were birds,) \"I suppose they are the jurors.\"\n\nThe twelve jurors were all writing very busily on slates, and one of them had a pencil that squeaked.\n[set jurors]\n\n[if jurors][do: Ask what the jurors write]\n*\"What are they doing?\" Alice whispered to the Gryphon. \"They can't have anything to put down yet, before the\ntrial's begun.\"*\n\n\"They're putting down their names,\" the Gryphon whispered in reply, \"for fear they should forget them before\nthe end of the trial.\"\n[set names]\n\n[if names][do: Say what she thinks of that]\n*\"Stupid things!\" Alice began in a loud, indignant voice.*\n\nBut she stopped hastily, for the White Rabbit cried out, \"Silence in the court!\" and the King put on his\nspectacles and looked anxiously round, to make out who was talking.\n\nAlice could see, as well as if she were looking over their shoulders, that all the jurors were writing down\n\"stupid things!\" on their slates. \"A nice muddle their slates'll be in before the\ntrial's over!\" thought Alice.\n\n[if jurors][do: Take away the squeaking pencil]\n*This of course, Alice could not stand, and she went round the court and got behind him, and very soon found an\nopportunity of taking it away.*\n\nShe did it so quickly that the poor little juror (it was Bill, the Lizard) could not make out at all what had\nbecome of it; so, after hunting all about for it, he was obliged to write with one finger for the rest of the\nday; and this was of very little use, as it left no mark on the slate.\n[set pencil]\n\n[if jurors][do: Sit down and wait]\n*Alice sat down in the front row, and waited for the trial to begin.*\n\n\"Herald, read the accusation!\" said the King.\n\n[image herald.jpg: \"Three blasts on the trumpet\"]\n\nOn this the White Rabbit blew three blasts on the trumpet, and then unrolled the parchment scroll, and read as\nfollows:\n\n| \"The Queen of Hearts, she made some tarts,\n| All on a summer day:\n| The Knave of Hearts, he stole those tarts,\n| And took them quite away!\"\n\n\"Consider your verdict,\" the King said to the jury.\n\n\"Not yet, not yet!\" the Rabbit hastily interrupted. \"There's a great deal to come before that!\"\n\n\"Call the first witness,\" said the King; and the White Rabbit blew three blasts on the trumpet, and called out,\n\"First witness!\"\n[goto The First Witness]\n\n## The First Witness\n\n\nThe first witness was the Hatter. He came in with a teacup in one hand and a piece of bread-and-butter in the\nother.\n\n[image hatter.jpg: \"With a teacup in one hand\"]\n\n\"I beg pardon, your Majesty,\" he began, \"for bringing these in: but I hadn't quite finished my tea when I was\nsent for.\"\n\n\"You ought to have finished,\" said the King. \"When did you begin?\"\n\nThe Hatter looked at the March Hare, who had followed him into the court, arm-in-arm with the Dormouse.\n\"Fourteenth of March, I *think* it was,\" he said.\n\n\"Fifteenth,\" said the March Hare.\n\n\"Sixteenth,\" added the Dormouse.\n\n\"Write that down,\" the King said to the jury, and the jury eagerly wrote down all three dates on their slates,\nand then added them up, and reduced the answer to shillings and pence.\n\nJust at this moment Alice felt a very curious sensation, which puzzled her a good deal.\n\n[do: Make out what it is]\n*Alice sat quite still, until she made out what it was.*\n\nShe was beginning to grow larger again, and she thought at first she would get up and leave the court; but on\nsecond thoughts she decided to remain where she was as long as there was room for her.\n\n\"I wish you wouldn't squeeze so,\" said the Dormouse, who was sitting next to her. \"I can hardly breathe.\"\n[set growing]\n\n[if growing][do: Say that she is growing]\n*\"I can't help it,\" said Alice very meekly: \"I'm growing.\"*\n\n\"You've no right to grow *here*,\" said the Dormouse.\n[set right]\n\n[if right][do: Tell it not to talk nonsense]\n*\"Don't talk nonsense,\" said Alice more boldly: \"you know you're growing too.\"*\n\n\"Yes, but *I* grow at a reasonable pace,\" said the Dormouse: \"not in that ridiculous fashion.\" And he got up very\nsulkily and crossed over to the other side of the court.\n\n[if growing][do: Nibble at the mushroom]\n*Alice felt in her pocket for the mushroom, and nibbled a little of it.*\n\nIt made her an inch shorter, and the next moment she was two inches taller. There was not enough of it left to go\non like that, so she put it back.\n\n[do: Listen to the Hatter]\n*Alice listened to the Hatter.*\n\n\"Take off your hat,\" the King said to the Hatter.\n\n\"It isn't mine,\" said the Hatter.\n\n\"*Stolen!*\" the King exclaimed, turning to the jury, who instantly made a memorandum of the fact.\n\n\"I keep them to sell,\" the Hatter added as an explanation; \"I've none of my own. I'm a hatter.\"\n\nHere the Queen put on her spectacles, and began staring at the Hatter, who turned pale and fidgeted.\n\n\"Give your evidence,\" said the King; \"and don't be nervous, or I'll have you executed on the spot.\"\n\nThis did not seem to encourage the witness at all: he kept shifting from one foot to the other, looking uneasily at\nthe Queen, and in his confusion he bit a large piece out of his teacup instead of the bread-and-butter.\n[set teacup]\n\n[if teacup][do: Hear his evidence]\n*Alice leaned forward, to hear his evidence.*\n\n\"I'm a poor man, your Majesty,\" the Hatter began, in a trembling voice, \"—and I hadn't begun my tea—not above a week\nor so—and what with the bread-and-butter getting so thin—and the twinkling of the tea—\"\n\n\"The twinkling of the *what?*\" said the King.\n\n\"It *began* with the tea,\" the Hatter replied.\n\n\"Of course twinkling begins with a T!\" said the King sharply. \"Do you take me for a dunce? Go on!\"\n\n\"I'm a poor man,\" the Hatter went on, \"and most things twinkled after that—only the March Hare said—\"\n\n\"I didn't!\" the March Hare interrupted in a great hurry.\n\n\"You did!\" said the Hatter.\n\n\"I deny it!\" said the March Hare.\n\n\"He denies it,\" said the King: \"leave out that part.\"\n[set denied]\n\n[if denied][do: Hear what the Dormouse said]\n*Alice wondered whether the Dormouse would deny it too.*\n\n\"Well, at any rate, the Dormouse said—\" the Hatter went on, looking anxiously round: but the Dormouse denied nothing,\nbeing fast asleep.\n\n\"But what did the Dormouse say?\" one of the jury asked.\n\n\"That I can't remember,\" said the Hatter.\n\n\"You *must* remember,\" remarked the King, \"or I'll have you executed.\"\n\nThe miserable Hatter dropped his teacup and bread-and-butter, and went down on one knee. \"I'm a poor man, your\nMajesty,\" he began.\n\n\"You're a *very* poor *speaker*,\" said the King.\n\nHere one of the guinea-pigs cheered, and was immediately suppressed by the officers of the court. They had a large\ncanvas bag, which tied up at the mouth with strings: into this they slipped the guinea-pig, head first, and then sat\nupon it.\n[set suppressed]\n\n[if suppressed and growing][do: Cheer as well]\n*Alice cheered too.*\n\nThe officers of the court took up the bag again, and held it against her, and it came up as far as her knee. So they\nwent back to their places, and looked as if nobody had cheered.\n\n[if suppressed and growing][do: Watch the Hatter go]\n*Alice watched to see whether the Hatter would get away.*\n\n\"If that's all you know about it, you may stand down,\" continued the King.\n\n\"I can't go no lower,\" said the Hatter: \"I'm on the floor, as it is.\"\n\n\"Then you may *sit* down,\" the King replied.\n\n\"I'd rather finish my tea,\" said the Hatter, with an anxious look at the Queen.\n\n\"You may go,\" said the King, and the Hatter hurriedly left the court.\n\n\"—and just take his head off outside,\" the Queen added to one of the officers: but the Hatter was out of sight before\nthe officer could get to the door.\n[goto The Next Witness]\n\n## The Next Witness\n\n\n\"Call the next witness!\" said the King.\n\nThe next witness was the Duchess's cook. She carried the pepper-box in her hand, and Alice guessed who it was, even\nbefore she got into the court, by the way the people near the door began sneezing all at once.\n\n\"Give your evidence,\" said the King.\n\n\"Shan't,\" said the cook.\n\n[if not uproar][do: Try not to sneeze]\n*Alice held her nose with both hands.*\n\nIt was of no use. She sneezed so hard that half of the jury lost their places on their slates.\n\n[do: Hear the cook questioned]\n*Alice listened to what the King would say to that.*\n\nThe King looked anxiously at the White Rabbit, who said in a low voice, \"Your Majesty must cross-examine *this*\nwitness.\"\n\n\"Well, if I must, I must,\" the King said, with a melancholy air, and, after folding his arms and frowning at the cook\ntill his eyes were nearly out of sight, he said in a deep voice, \"What are tarts made of?\"\n\n\"Pepper, mostly,\" said the cook.\n\n\"Treacle,\" said a sleepy voice behind her.\n\n\"Collar that Dormouse,\" the Queen shrieked out. \"Behead that Dormouse! Turn that Dormouse out of court! Suppress him!\nPinch him! Off with his whiskers!\"\n\nFor some minutes the whole court was in confusion.\n[set uproar]\n\n[if uproar][do: Hide the Dormouse]\n*Alice picked up the Dormouse, and put it behind her, under the edge of her skirt.*\n\nThe officers of the court looked for it everywhere, and ran twice round Alice. At last they told the Queen that it had\nbeen turned out; and something under the skirt began to snore.\n[set defied]\n\n[if uproar][do: See who comes next]\n*Alice watched the White Rabbit as he fumbled over the list, feeling very curious to see what the next witness would be\nlike.*\n\nBy the time they had settled down again, the cook had disappeared.\n\n\"Never mind!\" said the King, with an air of great relief. \"Call the next witness.\" And he added in an undertone to the\nQueen, \"Really, my dear, *you* must cross-examine the next witness. It quite makes my forehead ache!\"\n\n\"For they haven't got much evidence *yet*,\" Alice said to herself. Imagine her surprise, when the White Rabbit read out,\nat the top of his shrill little voice, the name \"Alice!\"\n[goto Alice's Evidence]\n\n## Alice's Evidence\n\n\n\"Here!\" cried Alice, quite forgetting in the flurry of the moment how large she had grown in the last few minutes, and\nshe jumped up in such a hurry that she tipped over the jury-box with the edge of her skirt, upsetting all the jurymen on\nto the heads of the crowd below, and there they lay sprawling about, reminding her very much of a globe of goldfish she\nhad accidentally upset the week before.\n\n[image jury.jpg: \"Upsetting all the jurymen\"]\n\n[do: Pick up the jurymen]\n*\"Oh, I beg your pardon!\" she exclaimed in a tone of great dismay, and began picking them up again as quickly as she\ncould.*\n\nThe accident of the goldfish kept running in her head, and she had a vague sort of idea that they must be collected at\nonce and put back into the jury-box, or they would die.\n\n\"The trial cannot proceed,\" said the King in a very grave voice, \"until all the jurymen are back in their proper\nplaces—*all*,\" he repeated with great emphasis, looking hard at Alice as he said so.\n[set picked]\n\n[if picked][do: Look into the jury-box]\n*Alice looked at the jury-box.*\n\nShe saw that, in her haste, she had put the Lizard in head downwards, and the poor little thing was waving its tail about\nin a melancholy way, being quite unable to move. She soon got it out again, and put it right; \"not that it signifies much,\"\nshe said to herself; \"I should think it would be *quite* as much use in the trial one way up as the other.\"\n\nAs soon as the jury had a little recovered from the shock of being upset, they set to work very diligently to write out a\nhistory of the accident.\n\n\"What do you know about this business?\" the King said to Alice.\n[set business]\n\n[if business][do: Say that she knows nothing]\n*\"Nothing,\" said Alice.*\n\n\"Nothing *whatever?*\" persisted the King.\n\n\"Nothing whatever,\" said Alice.\n\n\"That's very important,\" the King said, turning to the jury. They were just beginning to write this down on their slates,\nwhen the White Rabbit interrupted: \"*Un*important, your Majesty means, of course,\" he said in a very respectful tone, but\nfrowning and making faces at him as he spoke.\n\n\"*Un*important, of course, I meant,\" the King hastily said, and went on to himself in an undertone,\n\"important—unimportant—unimportant—important—\" as if he were trying which word sounded best.\n[set nothing]\n\n[if nothing][do: Look over the slates]\n*Alice was near enough to look over their slates.*\n\nSome of the jury wrote it down \"important,\" and some \"unimportant.\" \"But it doesn't matter a bit,\" she thought to herself.\n\nAt this moment the King, who had been for some time busily writing in his note-book, cackled out \"Silence!\" and read out\nfrom his book, \"Rule Forty-two. *All persons more than a mile high to leave the court*.\"\n\nEverybody looked at Alice.\n[set mile]\n\n[if mile and not oldest][do: Deny that she is so high]\n*\"I'm not a mile high,\" said Alice.*\n\n\"You are,\" said the King.\n\n\"Nearly two miles high,\" added the Queen.\n\n[if mile][do: Look for the door]\n*Alice looked round for the door.*\n\nIt was a good deal smaller than when she had come in by it. The soldiers on each side stood back to make room, and the King\nturned over a leaf of his note-book, and waited.\n[set door]\n\n[if door][do: Keep the rule, and go]\n*Alice did not like to break a rule, so she left the court.*\n\nShe had to go out upon her hands and knees. But outside there was nothing above her but the sky, and she went on growing, as\nthere was plenty of room. She was a mile high when she came to the rose-tree, and two when she came to the sea; so the King and\nQueen had been quite right, only a little too early.\n\nFrom up there the court was no larger than a dish of tarts. Somebody in it was reading something out, and all the rest were\nlaughing, and she would have liked to know at what. But it was much too far down; and as it was only three steps home, she\nwent in to tea.\n[end The Oldest Rule in the Book: You kept the King's rule about persons more than a mile high, and left the court. Outside there was room enough for it to come true.]\n\n[if mile and not oldest][do: Stay without a word]\n*Alice said nothing, and stayed where she was.*\n\nEverybody waited. The officers of the court looked at Alice, and then at their canvas bag, and then at one another. The King\nturned pale, and shut his note-book hastily.\n\n\"Consider your verdict,\" he said to the jury, in a low, trembling voice.\n\n\"There's more evidence to come yet, please your Majesty,\" said the White Rabbit, jumping up in a great hurry; \"this paper has\njust been picked up.\"\n[goto A Set of Verses]\n\n[if mile][do: Refuse to go]\n*\"Well, I shan't go, at any rate,\" said Alice: \"besides, that's not a regular rule: you invented it just now.\"*\n\n\"It's the oldest rule in the book,\" said the King.\n[set oldest]\n\n[if oldest][do: Doubt its great age]\n*\"Then it ought to be Number One,\" said Alice.*\n\nThe King turned pale, and shut his note-book hastily.\n\n\"Consider your verdict,\" he said to the jury, in a low, trembling voice.\n\n\"There's more evidence to come yet, please your Majesty,\" said the White Rabbit, jumping up in a great hurry; \"this paper has\njust been picked up.\"\n[goto A Set of Verses]\n\n## A Set of Verses\n\n\n\"What's in it?\" said the Queen.\n\n\"I haven't opened it yet,\" said the White Rabbit, \"but it seems to be a letter, written by the prisoner to—to somebody.\"\n\n\"It must have been that,\" said the King, \"unless it was written to nobody, which isn't usual, you know.\"\n\nThe White Rabbit unfolded the paper as he spoke, and added \"It isn't a letter, after all: it's a set of verses.\"\n\n[do: Ask who wrote them]\n*Alice asked whether it was the Knave who had written them.*\n\n\"Please your Majesty,\" said the Knave, \"I didn't write it, and they can't prove I did: there's no name signed at the end.\"\n\n\"If you didn't sign it,\" said the King, \"that only makes the matter worse. You *must* have meant some mischief, or else you'd\nhave signed your name like an honest man.\"\n\nThere was a general clapping of hands at this: it was the first really clever thing the King had said that day.\n\n\"That *proves* his guilt,\" said the Queen.\n[set guilt]\n\n[if guilt and not reading][do: Clap with the others]\n*Alice clapped her hands with the others.*\n\nThe Knave looked at her very sadly, and she put them behind her back.\n\n[if guilt and not reading][do: Ask to hear the verses]\n*Alice asked very politely whether somebody would read them first.*\n\n\"Read them,\" said the King.\n[set reading]\n\n[if guilt and not reading][do: Say it proves nothing]\n*\"It proves nothing of the sort!\" said Alice. \"Why, you don't even know what they're about!\"*\n\nThe Queen turned round, and looked at Alice, and had to look up.\n\n\"Read them,\" said the King.\n[set reading][set defied]\n\n[if reading][do: Listen to the verses]\n*Alice folded her hands, and listened.*\n\nThe White Rabbit put on his spectacles. \"Where shall I begin, please your Majesty?\" he asked.\n\n\"Begin at the beginning,\" the King said gravely, \"and go on till you come to the end: then stop.\"\n\nThese were the verses the White Rabbit read:\n\n| \"They told me you had been to her,\n| And mentioned me to him:\n| She gave me a good character,\n| But said I could not swim.\n\n| \"I gave her one, they gave him two,\n| You gave us three or more;\n| They all returned from him to you,\n| Though they were mine before.\"\n\nThere were some more of them, and then he stopped.\n\n\"That's the most important piece of evidence we've heard yet,\" said the King, rubbing his hands; \"so now let the jury—\"\n[set verses]\n\n[if verses][do: Offer sixpence for the meaning]\n*\"If any one of them can explain it,\" said Alice, \"I'll give him sixpence. I don't believe there's an atom of meaning in\nit.\"*\n\nShe had grown so large in the last few minutes that she wasn't a bit afraid of interrupting him.\n\n\"If there's no meaning in it,\" said the King, \"that saves a world of trouble, you know, as we needn't try to find any. And yet\nI don't know,\" he went on, spreading out the verses on his knee, and looking at them with one eye; \"I seem to see some meaning\nin them, after all. '—*said I could not swim*—' you can't swim, can you?\" he added, turning to the Knave.\n\nThe Knave shook his head sadly. \"Do I look like it?\" he said. (Which he certainly did *not*, being made entirely of cardboard.)\n\n\"All right, so far,\" said the King, and he went on muttering over the verses to himself: \"'*I gave her one, they gave him\ntwo*—' why, that must be what he did with the tarts, you know—\"\n[set sense]\n\n[if sense][do: Read him the next line]\n*\"But, it goes on 'they all returned from him to you,'\" said Alice.*\n\n\"Why, there they are!\" said the King triumphantly, pointing to the tarts on the table. \"Nothing can be clearer than *that*. Then\nagain—'*before she had this fit*—' you never had fits, my dear, I think?\" he said to the Queen.\n\n\"Never!\" said the Queen furiously, throwing an inkstand at the Lizard as she spoke.\n\n[if pencil]\nThe unfortunate little Bill had left off writing on his slate with one finger, as he found it made no mark; but he now hastily\nbegan again, using the ink, that was trickling down his face, as long as it lasted.\n\n[if not pencil]\nThe unfortunate little Bill laid down his pencil, and hastily began to write with one finger, using the ink, that was trickling\ndown his face, as long as it lasted.\n\n\"Then the words don't *fit* you,\" said the King, looking round the court with a smile. There was a dead silence.\n\n\"It's a pun!\" the King added in an offended tone, and everybody laughed.\n\n\"Let the jury consider their verdict,\" the King said, for about the twentieth time that day.\n[goto The Verdict]\n\n## The Verdict\n\n\n\"No, no!\" said the Queen. \"Sentence first—verdict afterwards.\"\n\n[if not purple and not low][do: Say nothing]\n*Alice said nothing.*\n\nNobody else said anything either. The jury turned their slates over, to write down the sentence, and the King looked another way.\n[set silent]\n\n[do: Call it stuff and nonsense]\n*\"Stuff and nonsense!\" said Alice.*\n\n[if defied]\nShe said it loudly, for it was not the first time that day that she had contradicted the Queen. \"The idea of having the sentence\nfirst!\"\n\n[if defied]\n\"Hold your tongue!\" said the Queen, turning purple.\n[set purple]\n\n[if not defied]\nBut she had never yet contradicted the Queen, and it came out so low that nobody heard it, except the Lizard, who looked up at her\nwith its mouth open.\n[set low]\n\n[if low and not purple][do: Say it again loudly]\n*\"Stuff and nonsense!\" said Alice loudly. \"The idea of having the sentence first!\"*\n\n\"Hold your tongue!\" said the Queen, turning purple.\n[set purple]\n\n[if (silent or low or purple) and not nobody][do: Hold her tongue]\n*Alice held her tongue.*\n\nSo they had the sentence first, and the verdict afterwards; and after the verdict they had the evidence, and the last witness came\nbefore the first. The Hatter came in backwards, and there was more of his teacup every time he bit it. Then the White Rabbit read out the accusation, from the end to the beginning, and the chains were taken off the Knave.\n\nWhen it was all over, nothing had been stolen yet, and the Queen went in to make some tarts.\n\nAlice thought that it ought to have been the other way. But she was holding her tongue, and she is holding it still.\n[end Sentence First: You held your tongue when the Queen was talking nonsense. So the sentence came first, and the rest of the trial after it, as far as the beginning.]\n\n[if purple][do: Say that she won't]\n*\"I won't!\" said Alice.*\n\n\"Off with her head!\" the Queen shouted at the top of her voice. Nobody moved.\n[set nobody]\n\n[if nobody][do: Look at the soldiers]\n*Alice looked round for the soldiers.*\n\n\"They never executes nobody, you know,\" the Gryphon had said. The soldiers stood in a row, and looked up at her, and the tallest of\nthem came no higher than the buckle of her shoe.\n\n[if nobody][do: Tell them what they are]\n*\"Who cares for you?\" said Alice, (she had grown to her full size by this time.) \"You're nothing but a pack of cards!\"*\n\nAt this the whole pack rose up into the air, and came flying down upon her.\n\n[image cards.jpg: \"The whole pack rose up into the air\"]\n\nShe gave a little scream, half of fright and half of anger, and tried to beat them off.\n[goto On the Bank]\n\n## On the Bank\n\n\nShe found herself lying on the bank, with her head in the lap of her sister, who was gently brushing away some dead leaves that had\nfluttered down from the trees upon her face.\n\n\"Wake up, Alice dear!\" said her sister; \"Why, what a long sleep you've had!\"\n\n[do: Look for the cards]\n*Alice sat up, and looked for the cards in the grass.*\n\nThere was nothing there but dead leaves.\n\n[do: Tell her sister the dream]\n*\"Oh, I've had such a curious dream!\" said Alice.*\n\nAnd she told her sister, as well as she could remember them, all these strange Adventures of hers that you have just been reading\nabout.\n\n[if saved]\nShe told her of the three gardeners in the flower-pot, and that their heads were on.\n\n[if not saved]\nShe told her of the three gardeners too, and that she ought not to have looked the other way.\n\nWhen she had finished, her sister kissed her, and said, \"It *was* a curious dream, dear, certainly: but now run in to your tea; it's\ngetting late.\"\n[set told]\n\n[if told][do: Run in to tea]\n*So Alice got up and ran off, thinking while she ran, as well she might, what a wonderful dream it had been.*\n\nBut her sister sat still just as she left her, leaning her head on her hand, watching the setting sun, and thinking of little Alice and\nall her wonderful Adventures, till she too began dreaming after a fashion, and this was her dream:\n\n[image dream.jpg: \"Watching the setting sun\"]\n\nFirst, she dreamed of little Alice herself, and once again the tiny hands were clasped upon her knee, and the bright eager eyes were\nlooking up into hers; and still as she listened, or seemed to listen, the whole place around her became alive with the strange creatures\nof her little sister's dream.\n\nThe long grass rustled at her feet as the White Rabbit hurried by—she could hear the rattle of the teacups as the March Hare and his friends shared their never-ending meal, and the shrill voice of\nthe Queen ordering off her unfortunate guests to execution—once more the\nshriek of the Gryphon filled the air, mixed up with the distant sobs of the miserable Mock Turtle.\n\nSo she sat on, with closed eyes, and half believed herself in Wonderland, though she knew she had but to open them again, and all would\nchange to dull reality—the grass would be only rustling in the wind, and the pool rippling to the waving of the reeds—the rattling\nteacups would change to tinkling sheep-bells, and the Queen's shrill cries to the voice of the shepherd boy.\n\nLastly, she pictured to herself how this same little sister of hers would, in the after-time, be herself a grown woman; and how she would\nkeep, through all her riper years, the simple and loving heart of her childhood: and how she would gather about her other little children,\nand make *their* eyes bright and eager with many a strange tale, perhaps even with the dream of Wonderland of long ago: and how she would\nfeel with all their simple sorrows, and find a pleasure in all their simple joys, remembering her own child-life, and the happy summer\ndays.\n[end The Happy Summer Days: You told them that they were nothing but a pack of cards, and woke up on the bank, and ran in to tea, as the book has it.]\n","pictures":{"cover.jpg":{"src":"images/alice-in-wonderland/cover.jpg","width":560,"height":641},"gardeners.jpg":{"src":"images/alice-in-wonderland/gardeners.jpg","width":640,"height":606},"flamingo.jpg":{"src":"images/alice-in-wonderland/flamingo.jpg","width":640,"height":861},"grin.jpg":{"src":"images/alice-in-wonderland/grin.jpg","width":640,"height":760},"argument.jpg":{"src":"images/alice-in-wonderland/argument.jpg","width":560,"height":748},"moral.jpg":{"src":"images/alice-in-wonderland/moral.jpg","width":633,"height":872},"mock-turtle.jpg":{"src":"images/alice-in-wonderland/mock-turtle.jpg","width":560,"height":690},"quadrille.jpg":{"src":"images/alice-in-wonderland/quadrille.jpg","width":640,"height":726},"herald.jpg":{"src":"images/alice-in-wonderland/herald.jpg","width":640,"height":782},"hatter.jpg":{"src":"images/alice-in-wonderland/hatter.jpg","width":640,"height":659},"jury.jpg":{"src":"images/alice-in-wonderland/jury.jpg","width":640,"height":580},"cards.jpg":{"src":"images/alice-in-wonderland/cards.jpg","width":560,"height":749},"dream.jpg":{"src":"images/alice-in-wonderland/dream.jpg","width":571,"height":845}},"served":false,"book":{"title":"Alice's Adventures in Wonderland","source":"Adapted from Lewis Carroll, 1865. Pictures: Charles Robinson, 1907.","cover":{"file":"cover.jpg","caption":"The cover of the edition of 1907"},"episode":2,"next":null}};
+/**
+ * Story file format
+ *
+ *   # Title
+ *   *Adapted from ...*           a line in italics below the title says where the story comes from
+ *   You are ...                  shown before the first scene
+ *
+ *   ## Scene name
+ *   // A comment, never shown.
+ *   What the player reads on arriving.
+ *
+ *   [if a and not b][do: Take the lamp]
+ *   *I took the lamp from its hook.*
+ *
+ *   What the player reads after doing so.
+ *   [set c][goto Next Scene]
+ *
+ *   | Twinkle, twinkle, little bat!        a verse: a paragraph in which every line has this mark, and stays a line of its own
+ *   | How I wonder what you're at!
+ *
+ * Whatever is in square brackets, on lines of their own, is an instruction. All else is text for the player.
+ *   [do: Take the lamp]  starts a block: something the player can choose to do. The choices are listed below the text, in
+ *                        the order of the file. Without a condition, it can be done as soon as the scene begins
+ *   *I took the lamp.*   what the player did, in the story's own voice: a paragraph in italics. Every such block needs one
+ *   [after 3]            starts a block that happens by itself after three things done in the scene.
+ *                        On one line with "do": it can be done only from then on
+ *
+ * A block is made of paragraphs, and so is what the player reads on arriving. Each may have conditions above and actions
+ * below it, with no empty line between:
+ *   [if a and not (b or c)]   only when this holds. On a line with "do" or "after" it is about the whole block
+ *   [image a.jpg: Caption]   a picture, above the text or alone. The file is in images/, next to the story
+ *   [again]              for coming back to the scene, instead of the paragraphs without it
+ *   [set a]              remember this, for any [if a]
+ *   [goto Scene]         go there, once all of the block has been read
+ *   [end Name: What the player did]   end the story. The front page lists the endings that were found
+ *   [next The story goes on behind the door.]   with an "end", or right below it: in a book of several episodes, this ending opens
+ *                        the next one. The sentence is shown at all other endings, so that the player knows what to look
+ *                        for. If several endings open the next episode, only one has the sentence, and the rest just [next]
+ *
+ * The order of paragraphs and blocks is only the order they are shown in. When a block happens, all of its paragraphs whose
+ * conditions hold at that moment happen at once.
+ */
+
+/** A condition as it was written, the flags it asks about, and whether it holds for those that are set. */
+                                                                                        
+                                                        
+/** Only shown to those who have found it. */
+                                                                                          
+/** A step in what happens: a picture or some text, when it applies, and what it does. Only the text of a verse has several lines. */
+                                                                                                                                                                       
+                                                                         
+                  
+
+/** Something that can happen in a scene. */
+                    
+             
+                                                                                                                
+               
+                                                                 
+                
+                
+                     
+               
+  
+
+                                                                                           
+                     
+                
+                 
+                  
+                                                           
+                        
+                             
+                
+  
+
+const THE_END = "The End";
+
+/** Every paragraph of a scene: those of its opening, and those of all its blocks. */
+const paragraphsIn = (scene       )              => [...scene.paragraphs, ...scene.moves.flatMap((m) => m.reply)];
+/** A label as it is shown. */
+const capital = (text        ) => text[0].toUpperCase() + text.slice(1);
+
+class StoryError extends Error {
+  problems          ;
+  constructor(problems          ) {
+    super(problems.join("\n"));
+    this.problems = problems;
+  }
+}
+
+const COMMANDS = ["do:", "after", "if", "again", "image", "set", "goto", "end", "next"];
+                                               
+
+/** The commands on a line, or undefined if it is text. */
+function commandsOf(line        )                        {
+  if (!/^(\[[^\]]*\]\s*)+$/.test(line)) return;
+  return [...line.matchAll(/\[\s*(do:|\S*)\s*([^\]]*?)\s*\]/g)].map((m) => ({ name: m[1], value: m[2] }));
+}
+
+/** Reads "a and not (b or c)". Undefined if it makes no sense. */
+function parseNeed(text        )                   {
+  const words = text.match(/[()]|[^\s()]+/g) ?? [], flags           = [];
+                            
+  const term = ()                   => {
+    const word = words.shift();
+    if (word === "not") { const t = term(); return t && ((set) => !t(set)); }
+    if (word === "(") { const t = group(); return words.shift() === ")" ? t : undefined; }
+    if (!word || !isFlag(word)) return;
+    flags.push(word);
+    return (set) => set.includes(word);
+  };
+  const group = ()                   => {
+    const all = [term()], by = words[0];
+    while (words[0] === "and" || words[0] === "or") {
+      // "a and b or c" could be read in two ways, so it needs brackets.
+      if (words.shift() !== by) return;
+      all.push(term());
+    }
+    if (all.some((t) => !t)) return;
+    return (set) => (by === "or" ? all.some((t) => t (set)) : all.every((t) => t (set)));
+  };
+  const holds = group();
+  return holds && !words.length ? { text, flags, holds } : undefined;
+}
+const isFlag = (word        ) => /^[\w-]+$/.test(word) && !["and", "or", "not"].includes(word);
+
+const meets = (needs        , flags          ) => needs.every((n) => n.holds(flags));
+
+/** Whether these could all hold at once. */
+function possible(needs        )          {
+  const flags = [...new Set(needs.flatMap((n) => n.flags))];
+  for (let i = 0; i < 2 ** flags.length; i++) if (meets(needs, flags.filter((_, b) => (i >> b) & 1))) return true;
+  return false;
+}
+
+const pictureOf = (text        )                 => {
+  const [, file, caption] = text.match(/^([\w-]+\.(?:jpg|png|webp)):\s*(.+)$/) ?? [];
+  return file ? { file, caption } : null;
+};
+/** The pictures of a story, in its own order. The first is the one that stands for it: its cover, if it has one. */
+const pictures = (story       )            => [...(story.cover ? [story.cover] : []), ...[...story.scenes.values()].flatMap(picturesIn)];
+const picturesIn = (scene       )            => paragraphsIn(scene).flatMap((p) => p.image ?? []);
+
+/** Joins lines into paragraphs. */
+function paragraphsOf(lines          )           {
+  return lines.map((l) => l.trim()).join("\n").split(/\n{2,}/).map((p) => p.trim().replace(/\n/g, " ")).filter(Boolean);
+}
+
+/** Everything before the first scene. */
+function parseIntro(lines          , problems          ) {
+  let title = "Untitled", source = "", cover                 = null;
+  const intro           = [];
+  for (const text of paragraphsOf(lines.filter((l) => !l.trim().startsWith("//")))) {
+    if (text.startsWith("# ")) title = text.slice(2).trim();
+    else if (/^\*[^*]+\*$/.test(text)) source = text.slice(1, -1);
+    else if (text.startsWith("[")) {
+      const picture = pictureOf(text.slice(1, -1).replace(/^image /, ""));
+      if (!picture || !text.startsWith("[image ") || cover) problems.push(`Before the first scene: "${text}". Only one picture can be here, like this: [image cover.jpg: What it shows].`);
+      cover ??= picture;
+    }
+    else intro.push(text);
+  }
+  return { title, source, intro, cover };
+}
+
+/** One scene, from the lines below its name. `at` is the number of the first of them. */
+function parseScene(name        , lines          , at        , problems          )        {
+  const scene        = { name, line: at - 1, paragraphs: [], moves: [] };
+  let into = scene.paragraphs, open                   = null;
+  const verses = new Set           ();
+  const wrong = (line        , what        ) => problems.push(`Line ${line}: ${what}`);
+  const begin = (line        )            => { const p = { image: null, text: "", needs: [], again: false, sets: [], goto: null, ending: null, line }; into.push(p); return p; };
+  const acts = (p           ) => p.sets.length > 0 || p.goto !== null;
+  const close = () => { if (open && !open.text && !open.image && !acts(open)) wrong(open.line, "there is nothing directly below this condition."); open = null; };
+
+  lines.forEach((raw, i) => {
+    const text = raw.trim(), line = at + i;
+    if (!text) return close();
+    if (text.startsWith("//")) return;
+    const commands = commandsOf(text);
+    if (!commands) {
+      if (/^(#|- )/.test(text)) return wrong(line, `only a scene starts like this, with "## ". Something that can happen starts with [do: Something]. Found: ${text.slice(0, 50)}`);
+      if (new RegExp(`\\[(${COMMANDS.join("|")})(?![\\w-])`).test(text)) return wrong(line, `commands go on a line of their own. Found: ${text.slice(0, 50)}`);
+      if (!open || acts(open)) open = begin(line);
+      const verse = text.startsWith("|");
+      if (open.text && verse !== verses.has(open)) return wrong(line, `in a verse every line starts with "|", and it has an empty line above and below it. Found: ${text.slice(0, 50)}`);
+      if (verse) verses.add(open);
+      open.text += (open.text && (verse ? "\n" : " ")) + (verse ? text.slice(1).trim() : text);
+      return;
+    }
+
+    const get = (n        ) => commands.filter((c) => c.name === n).map((c) => c.value), has = (...n          ) => commands.some((c) => n.includes(c.name));
+    const unknown = commands.find((c) => !COMMANDS.includes(c.name));
+    if (unknown) return wrong(line, `there is no command "${unknown.name}". There are: ${COMMANDS.join(", ")}.`);
+    if (has("set", "goto", "end", "next")) {
+      if (has("do:", "after", "if", "again")) return wrong(line, "set, goto, end and next go below the text, and conditions above it, so they cannot share a line.");
+      open ??= begin(line);
+      const sets = get("set"), bad = sets.find((f) => !isFlag(f));
+      if (bad !== undefined) wrong(line, `[set ...] has one name, in one word: [set key]. For two, write [set key][set lamp]. Found: ${bad}`);
+      open.sets.push(...sets);
+      const ends = get("end"), to = [...get("goto"), ...ends.map(() => THE_END)];
+      if (to.length + (open.goto ? 1 : 0) > 1) wrong(line, "there can be only one goto or end.");
+      open.goto ??= to[0] ?? null;
+      if (ends.length) {
+        const [, called, description] = ends[0].match(/^([^:]+?)\s*:\s*(.+)$/) ?? [];
+        if (called) open.ending ??= { name: called, description };
+        else wrong(line, "an ending has a name, and says what the player did: [end Home Again: You turned back at the gate.].");
+      }
+      if (has("next")) {
+        const [hint] = get("next");
+        if (open.ending) open.ending = { ...open.ending, next: true, ...(hint && { hint }) };
+        else if (!ends.length) wrong(line, "[next] goes with an ending, on the same line or right below it: [end Home Again: You turned back at the gate.][next].");
+      }
+      return;
+    }
+
+    if (has("image")) {
+      const picture = pictureOf(get("image")[0]);
+      if (!picture || commands.length > 1) return wrong(line, "a picture has a line of its own, like this: [image lamp.jpg: What it shows]. It can be a jpg, png or webp.");
+      if (open?.image || (open?.text && !acts(open))) return wrong(line, "a picture goes above the text of its paragraph, or has an empty line above and below it.");
+      if (!open || acts(open)) open = begin(line);
+      open.image = picture;
+      return;
+    }
+
+    close();
+    const needs = get("if").flatMap((v) => {
+      const need = parseNeed(v);
+      if (!need) wrong(line, `this condition cannot be read: ${v}. Write it with and, or, not and brackets: [if key and not (lamp or candle)].`);
+      return need ?? [];
+    });
+    if (!has("do:", "after")) {
+      open = begin(line);
+      open.needs = needs;
+      open.again = has("again");
+      if (open.again && scene.moves.length) wrong(line, "[again] is only for the opening of a scene.");
+      return;
+    }
+    const [label, ...more] = get("do:"), [after = "0"] = get("after");
+    const move       = { id: `${name}#${scene.moves.length}`, when: label ? label[0].toLowerCase() + label.slice(1) : "", after: Number(after), needs, reply: [], line };
+    scene.moves.push(move);
+    into = move.reply;
+    if (more.length || has("again")) wrong(line, "a block has one [do: ...] at most, and no [again].");
+    if (label === "") wrong(line, "write it like this: [do: Take the lamp].");
+    else if (label && /^(if|you|to|i)\b|[.!?:,]$/i.test(label)) wrong(line, `"${label}" must start with a verb, like "Take the lamp", and have no full stop.`);
+    if (!/^\d+$/.test(after)) wrong(line, "write it like this: [after 3].");
+  });
+  close();
+  for (const m of scene.moves) {
+    if (!m.reply.length) wrong(m.line, "there is nothing in this block.");
+    if (m.when) for (const p of m.reply) if (/^\*[^*]+\*$/.test(p.text)) { p.did = true; p.text = p.text.slice(1, -1); }
+  }
+  // What happens at the same moment must not lead to two places. Nothing but the conditions may decide between them.
+  const moments = new Map                     ();
+  const add = (key        , p           , needs         = []) => { if (p.goto) moments.set(key, [...(moments.get(key) ?? []), { ...p, needs: [...needs, ...p.needs] }]); };
+  for (const p of scene.paragraphs) add(`opening ${p.again}`, p);
+  for (const m of scene.moves) for (const p of m.reply) add(m.when ? m.id : `after ${m.after}`, p, m.needs);
+  for (const all of moments.values()) all.forEach((p, i) => {
+    const other = all.slice(0, i).find((o) => (o.goto !== p.goto || o.ending?.name !== p.ending?.name) && possible([...o.needs, ...p.needs]));
+    if (other) wrong(p.line, `this leads to "${p.ending?.name ?? p.goto}", and line ${other.line} to "${other.ending?.name ?? other.goto}", and both could happen at once. Give them conditions that exclude each other, like [if key] and [if not key].`);
+  });
+  return scene;
+}
+
+/** Every ending of a story, in the order of its file. Several places can lead to the same one. */
+function endingsOf(scenes                    )           {
+  const all = [...scenes.values()].flatMap(paragraphsIn).flatMap((p) => p.ending ?? []);
+  return all.filter((e, i) => all.findIndex((o) => o.name === e.name) === i);
+}
+
+/** Every choice of a story, by its scene and label. The same one written twice, for different conditions, counts once. */
+const choicesOf = (scenes                    ) => [...new Set([...scenes.values()].flatMap((s) => s.moves.filter((m) => m.when).map((m) => `${s.name}: ${m.when}`)))];
+
+/** Names every action that has no line of its own in the story. */
+const untold = (scenes                    ) => [...scenes.values()].flatMap((s) => s.moves).filter((m) => m.when && !m.reply.some((p) => p.did))
+  .map((m) => `Line ${m.line}: tell what the player did, in a paragraph in italics below this line: *I took the lamp.*`);
+
+/** Names every scene and flag that is asked for but does not exist, and every ending that is described in two ways. */
+function missing(scenes                    )           {
+  const all = [...scenes.values()], paragraphs = all.flatMap(paragraphsIn);
+  const set = new Set(paragraphs.flatMap((p) => p.sets));
+  return [
+    ...[...all.flatMap((s) => s.moves), ...paragraphs].flatMap(({ needs, line }) => needs.flatMap((n) => n.flags).filter((f) => !set.has(f)).map((f) => `Line ${line}: needs "${f}", but nothing has [set ${f}].`)),
+    ...paragraphs.filter((p) => p.goto && p.goto !== THE_END && !scenes.has(p.goto)).map((p) => `Line ${p.line}: there is no scene called "${p.goto}".`),
+    ...paragraphs.filter((p) => p.ending && endingsOf(scenes).some((e) => e.name === p.ending .name && e.description !== p.ending .description)).map((p) => `Line ${p.line}: the ending "${p.ending .name}" is described differently elsewhere.`),
+    ...paragraphs.filter((p) => p.ending && endingsOf(scenes).some((e) => e.name === p.ending .name && e.next !== p.ending .next)).map((p) => `Line ${p.line}: the ending "${p.ending .name}" has [next] in one place but not in another.`),
+  ];
+}
+
+/** Names every flag that is set but never asked for. It may be misspelled, or left over. */
+function unasked(scenes                    )           {
+  const all = [...scenes.values()], paragraphs = all.flatMap(paragraphsIn);
+  const asked = new Set([...all.flatMap((s) => s.moves), ...paragraphs].flatMap((x) => x.needs).flatMap((n) => n.flags));
+  return paragraphs.flatMap((p) => p.sets.filter((f) => !asked.has(f)).map((f) => `Line ${p.line}: has [set ${f}], but no [if ...] asks for "${f}".`));
+}
+
+/** What stands for a book of several episodes: a file like any other story, but without scenes. */
+                                                                        
+function parseCover(source        )        {
+  const problems           = [], lines = source.split(/\r?\n/);
+  if (lines.some((l) => l.startsWith("## "))) problems.push("The file that stands for the whole book has no scenes. They are in the files of its episodes.");
+  const cover = parseIntro(lines, problems);
+  if (problems.length) throw new StoryError(problems);
+  return cover;
+}
+
+function parseStory(source        )        {
+  const lines = source.split(/\r?\n/), problems           = [];
+  const heads = lines.flatMap((l, i) => (l.startsWith("## ") ? [i] : []));
+  if (!heads.length) throw new StoryError(['There are no scenes. A scene starts with a line like "## The Cellar".']);
+
+  const scenes = new Map               (), intro = parseIntro(lines.slice(0, heads[0]), problems);
+  heads.forEach((h, n) => {
+    const name = lines[h].slice(3).trim();
+    if (scenes.has(name)) problems.push(`Line ${h + 1}: there are two scenes called "${name}".`);
+    scenes.set(name, parseScene(name, lines.slice(h + 1, heads[n + 1]), h + 2, problems));
+  });
+  problems.push(...missing(scenes));
+  if (problems.length) throw new StoryError(problems);
+  return { ...intro, scenes, first: [...scenes.keys()][0] };
+}
+
+
+
+/** Everything needed to resume a game. Plain JSON, never changed in place. */
+                     
+                
+                  
+                 
+                    
+                                                      
+                
+                
+                                                   
+                  
+  
+/** The text of an image is its caption. `did` is for a text that tells what the player did, and `again` for the title of a scene they have come back to. */
+                                                                                                                              
+                                                     
+
+/** So many scenes in a row that only send the player on must be a circle. */
+const CIRCLE = 50;
+
+class Engine {
+  story       ;
+  /** Every paragraph that has been used, in any game. Only for checking a story. */
+  seen = new Set           ();
+  constructor(story       ) { this.story = story; }
+
+  start()       {
+    return this.enter({ scene: "", flags: [], used: [], visited: [], turns: 0, over: false }, this.story.first);
+  }
+
+  /** The choices the player has now, in the order of the file. None is offered twice, except what can lead somewhere else. */
+  open(state       )         {
+    return state.over ? [] : this.moves(state).filter((m) => m.when && state.turns >= m.after && this.left(state, m));
+  }
+  /** Whether something can still be done or happen: what was not used yet, and any choice that can lead somewhere else. */
+          left(state       , m      )          {
+    return !state.used.includes(m.id) || (m.when !== "" && m.reply.some((p) => p.goto));
+  }
+
+  play(state       , id        )       {
+    const move = this.open(state).find((m) => m.id === id);
+    if (!move) throw new Error(`Move ${id} is not possible in "${state.scene}".`);
+    return this.apply(state, move);
+  }
+
+  /** Whether something will still happen here by itself, so that time can pass when nothing is left to do. */
+  waiting(state       )          {
+    return !state.over && this.upcoming(state).length > 0;
+  }
+  /** Lets time pass until it does. */
+  wait(state       )       {
+    const next = this.upcoming(state);
+    if (!next.length) return { state, blocks: [] };
+    return this.happen({ ...state, turns: Math.max(state.turns, Math.min(...next.map((m) => m.after))) }, []);
+  }
+
+          moves(state       )         {
+    return this.story.scenes.get(state.scene) .moves.filter((m) => meets(m.needs, state.flags));
+  }
+
+  /** What will still happen here by itself, or become possible, as time passes. */
+          upcoming(state       )         {
+    return this.moves(state).filter((m) => this.left(state, m) && (!m.when || m.after > state.turns));
+  }
+
+          apply(state       , ...moves        )       {
+    const { flags, blocks, exit } = this.tell(state, moves.flatMap((m) => m.reply));
+    const next        = { ...state, flags, used: [...new Set([...state.used, ...moves.map((m) => m.id)])] };
+    if (exit) return this.go(next, exit, blocks);
+    if (!moves[0].when) return { state: next, blocks };
+    const later = { ...next, turns: next.turns + 1 }, before = this.open(state);
+    return this.happen(later, blocks, this.open(later).some((m) => !before.includes(m)));
+  }
+
+  /** What some paragraphs say and do. They happen at once, so their order is only the order they are shown in. */
+          tell(state       , paragraphs             ) {
+    const used = paragraphs.filter((p) => meets(p.needs, state.flags));
+    for (const p of used) this.seen.add(p);
+    return {
+      flags: [...new Set([...state.flags, ...used.flatMap((p) => p.sets)])],
+      blocks: used.flatMap((p)          => [
+        ...(p.image ? [{ kind: "image"         , text: p.image.caption, file: p.image.file }] : []),
+        ...(p.text ? [{ kind: "text"         , text: p.text, ...(p.did && { did: true }) }] : []),
+      ]),
+      exit: used.find((p) => p.goto),
+    };
+  }
+
+          go(state       , { goto, ending }           , blocks         , passed = 0)       {
+    if (ending) return { state: { ...state, over: true, ending: ending.name }, blocks: [...blocks, { kind: "end", text: THE_END }] };
+    if (passed > CIRCLE) throw new StoryError([`The opening of "${goto}" is part of a circle: scenes that send the player on to each other forever.`]);
+    return this.enter(state, goto , blocks, passed);
+  }
+
+  /**
+   * Whatever is due by itself happens. What was due first goes first, and the rest waits for the next time. So does what
+   * leads away, if a choice has just `opened`: it would be gone before the player has seen it.
+   */
+          happen(state       , blocks         , opened = false)       {
+    const due = this.upcoming(state).filter((m) => !m.when && state.turns >= m.after && !(opened && m.reply.some((p) => p.goto && meets(p.needs, state.flags)))), first = Math.min(...due.map((m) => m.after));
+    if (!due.length) return { state, blocks };
+    const then = this.apply(state, ...due.filter((m) => m.after === first));
+    return { state: then.state, blocks: [...blocks, ...then.blocks] };
+  }
+
+          enter(state       , name        , before          = [], passed = 0)       {
+    const returning = state.visited.includes(name), { paragraphs } = this.story.scenes.get(name) ;
+    const again = returning && paragraphs.some((p) => p.again && meets(p.needs, state.flags));
+    const { flags, blocks: opening, exit } = this.tell(state, paragraphs.filter((p) => p.again === again));
+    const next        = { ...state, scene: name, flags, turns: 0, visited: returning ? state.visited : [...state.visited, name] };
+    const blocks          = [...before, { kind: "title", text: name, ...(returning && { again: true }) }, ...opening];
+    return exit ? this.go(next, exit, blocks, passed + 1) : { state: next, blocks };
+  }
+}
+
+/** What the pages themselves say, in the language of a story. A story in a language that is not here gets English. */
+                     
+                     
+                                        
+               
+                                                                           
+              
+                          
+                                                                                                                                                                       
+                                                                   
+               
+                                             
+                                                                                                      
+                    
+                                                                                                                                                            
+                                                                                                                                                                             
+  
+
+const ENGLISH        = {
+  dir: "ltr", name: "English", own: "as the book has it",
+  menu: "Menu", undo: "Undo last choice", again: "Begin again", from: "Begin again from this page", note: "Note", stories: "All stories", pages: "Pages", previous: "Previous page", next: "Next page", latest: "Latest page", cover: "Title Page",
+  noteLabel: "Note about what just happened", noteHint: "What did you notice?", save: "Save", saved: "Saved",
+  choices: "What to do", wait: "Go on", end: "The End",
+  episode: (n) => `Part ${n}`, endOf: (n) => `End of Part ${n}`, confirm: (episode) => `Begin ${episode ? "this part" : "the story"} again?`,
+  language: "Language", begin: "Begin", resume: (chapter) => (chapter ? `Continue: ${chapter}` : "Continue"), ended: (ending) => `The End: ${ending}`,
+  time: (h, m) => `Estimated play time: ${[h && `${h}h`, m && `${m}m`].filter(Boolean).join(" ")}`,
+  made: (percent) => `${percent}% of choices made`, found: (n, all) => `${n} of ${all} endings found`, missing: "Not found yet", unlock: (n) => `Complete Part ${n} to unlock.`, previousEpisode: "Previous part", nextEpisode: "Next part",
+};
+
+/** Whatever the player is told to do is an infinitive, which speaks to everybody. */
+const HEBREW        = {
+  dir: "rtl", name: "עברית", own: "כמו בספר",
+  menu: "תפריט", undo: "לבטל את הבחירה האחרונה", again: "להתחיל מבראשית", from: "להתחיל מחדש מהעמוד הזה", note: "הערה", stories: "כל הסיפורים", pages: "עמודים", previous: "העמוד הקודם", next: "העמוד הבא", latest: "העמוד האחרון", cover: "עמוד השער",
+  noteLabel: "הערה על מה שקרה עכשיו", noteHint: "מה כדאי לציין?", save: "לשמור", saved: "נשמר",
+  choices: "מה לעשות", wait: "להמשיך", end: "סוף",
+  episode: (n) => `חלק ${n}`, endOf: (n) => `סוף חלק ${n}`, confirm: (episode) => `להתחיל את ${episode ? "החלק" : "הסיפור"} מבראשית?`,
+  language: "שפה", begin: "להתחיל", resume: (chapter) => (chapter ? `להמשיך: ${chapter}` : "להמשיך"), ended: (ending) => `סוף: ${ending}`,
+  time: (h, m) => {
+    const hours = h > 2 ? `${h} שעות` : ["", "שעה", "שעתיים"][h];
+    return `זמן משחק משוער: ${!h ? `${m} דקות` : m === 30 ? `${hours} וחצי` : m ? `${hours} ו־${m} דקות` : hours}`;
+  },
+  made: (percent) => `${percent}% מהבחירות נעשו`, found: (n, all) => `נמצאו ${n} מתוך ${all} סופים`, missing: "עוד לא נמצא", unlock: (n) => `כדי לפתוח, יש להשלים את חלק ${n}.`, previousEpisode: "החלק הקודם", nextEpisode: "החלק הבא",
+};
+
+/** The language of a story is that of its title. */
+const languageOf = (title        ) => (/[א-ת]/.test(title) ? "he" : "en");
+const wordsOf = (language        )        => (language === "he" ? HEBREW : ENGLISH);
+
+
+
+
+
+/** Put in by tools/page.ts. `served` is whether it comes from the local server, which saves notes. */
+                                                                                                                                                            
+/** The book that an episode is from, and the episode after it. */
+                                                                                                                                    
+
+/** What was done, in which scene, and what came of it. The first turn is the opening. */
+                                                    
+
+const story = parseStory(STORY.text), engine = new Engine(story);
+const $ =                        (id        ) => document.getElementById(id)     ;
+const page = $("story"), form = $                 ("write"), key = `wayword:${STORY.name}`, found = `${key}:endings`, made = `${key}:choices`, mark = `${key}:page`, back = `${key}:undone`, place = `${key}:now`;
+const { book } = STORY, say = wordsOf(document.documentElement.lang);
+let turns         = [{ ...engine.start() }];
+const now = () => turns[turns.length - 1].state;
+
+/** The cover is the first page, and every scene is one. What an action says before it leads to another scene is still on the page where it was done. */
+function pages() {
+  const all                                 = [[]];
+  turns.forEach((t, turn) => { for (const b of t.blocks) { if (b.kind === "title") all.push([]); all[all.length - 1].push({ ...b, turn }); } });
+  return all;
+}
+/**
+ * The pages to leaf through. Left out is where the player came back to a place, did nothing, and went to another they
+ * knew, or walking to and fro would add pages forever. But the same place is never there twice in a row: then what was
+ * between the two visits stays.
+ */
+function kept(all                          ) {
+  const list           = [];
+  all.forEach(([here], n) => {
+    const there = all[n + 1]?.[0], last = list[list.length - 1];
+    if (n < reached && here?.again && there?.again && there.turn === here.turn + 1) return;
+    if (n - last > 1 && all[last][0]?.text === here.text) list.push(n - 1);
+    list.push(n);
+  });
+  return list;
+}
+/** The nearest page in this direction. */
+const beside = (way        , all = pages()) => (way > 0 ? kept(all).find((n) => n > shown) : kept(all).findLast((n) => n < shown)) ;
+/** The turn that led to the page that is shown, if the story can start again from there: once there was an ending, or choices would have no weight. */
+function restart(all = pages())                     {
+  const at = all[shown][0]?.turn;
+  // The title page has nothing to do on it, and neither has a page that only led on to the next.
+  if (now().over && shown && all[shown + 1]?.[0].turn !== at) return at;
+}
+/** The page that is shown, and the last one the player has turned to. Only on the very last page can something be done. */
+let shown = 0, reached = 0;
+/** Whether the last choice was just undone. Only one can be, for mistakes, or choices would have no weight. On the local server there is no limit, for testing. */
+let undone = false;
+
+// Progress is kept as what was done, not as a state, so that it survives small changes to the story.
+function save() {
+  try { localStorage.setItem(key, JSON.stringify(turns.slice(1).map((t) => [t.scene, t.did ?? ""]))); localStorage.setItem(mark, String(reached)); localStorage.setItem(back, undone ? "yes" : "");
+    // For the front page: when this was played, and where it goes on. On the title page it has not begun.
+    const { ending } = now();
+    localStorage.setItem(place, JSON.stringify({ at: Date.now(), ...(reached && { chapter: pages()[reached][0].text, ending }) }));
+  } catch { /* private browsing */ }
+  collect();
+}
+/** Keeps the endings that were found and the choices that were made, for the front page. Neither Undo nor starting again takes them away. */
+function collect() {
+  const { ending } = now(), add = (name        , more          ) => new Set        ([...JSON.parse(localStorage.getItem(name) ?? "[]"), ...more]);
+  try {
+    if (ending) localStorage.setItem(found, JSON.stringify([...add(found, [ending])]));
+    // Those that are no longer in the story are dropped, or the share would be too high.
+    const all = add(made, turns.map((t) => `${t.scene}: ${t.did}`));
+    localStorage.setItem(made, JSON.stringify(choicesOf(story.scenes).filter((c) => all.has(c))));
+  } catch { /* private browsing */ }
+}
+function restore() {
+  let saved                     = [];
+  // The second name is the one from before the project was renamed.
+  try { saved = JSON.parse(localStorage.getItem(key) ?? localStorage.getItem(`chatventure:${STORY.name}`) ?? "[]"); } catch { return; }
+  for (const [scene, did] of saved) {
+    const move = engine.open(now()).find((m) => m.when === did);
+    if (now().scene !== scene || (did && !move)) break;
+    turns.push({ ...(move ? engine.play(now(), move.id) : engine.wait(now())), did, scene });
+  }
+  undone = localStorage.getItem(back) === "yes";
+  const last = pages().length - 1;
+  shown = reached = Math.min(Number(localStorage.getItem(mark) ?? (turns.length > 1 ? last : 0)), last);
+}
+
+const session = new Date().toISOString().replace(/[:.]/g, "-");
+function log(entry        ) {
+  if (STORY.served) fetch("/log", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ story: STORY.name, session, entry: { scene: now().scene, ...entry } }) }).catch(() => {});
+}
+
+function element(tag        , cls = "", text = "") {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  e.textContent = text;
+  return e;
+}
+
+const italics = (text        ) => text.split(/\*([^*]+)\*/).map((t, i) => (i % 2 ? element("em", "", t) : document.createTextNode(t)));
+
+function paragraph(text        ) { const p = element("p", text.includes("\n") ? "verse" : ""); p.append(...italics(text)); return p; }
+
+/** Pictures that are loaded, or on their way. One that is used for the first time starts to load. */
+const images = new Map                          ();
+function imageOf(file        )                   {
+  if (!images.has(file)) {
+    const image = new Image(), { src, width, height } = STORY.pictures[file];
+    // The size keeps its place on the page until it is there, or the text would jump and scrolling would miss.
+    Object.assign(image, { width, height, src });
+    image.style.setProperty("--wide", `${width}px`);
+    image.style.setProperty("--shape", String(width / height));
+    images.set(file, image);
+  }
+  return images.get(file) .cloneNode()                    ;
+}
+/** Loads the pictures of this scene and of those it leads to, so that they are there when they are needed. */
+function prepare() {
+  const here = story.scenes.get(now().scene) , next = paragraphsIn(here).flatMap((p) => story.scenes.get(p.goto ?? "") ?? []);
+  for (const scene of [here, ...next]) for (const { file } of picturesIn(scene)) imageOf(file);
+}
+function picture(file        , caption        ) {
+  const figure = element("figure"), image = imageOf(file);
+  // The caption says what it shows, so there is nothing to add for those who cannot see it.
+  image.alt = "";
+  image.decoding = "sync";
+  figure.append(image, element("figcaption", "", caption));
+  return figure;
+}
+
+/**
+ * New text appears from top to bottom, as if line by line: a soft edge, so many lines high, moves down over it at a steady
+ * speed. LINE is how long it takes for one line, in milliseconds. With an edge of only two or three lines, the white between
+ * the lines would be felt as short pauses. The text itself is never split, so nothing depends on where its lines end.
+ */
+const LINE = 95, EDGE = 8;
+const lineHeight = () => parseFloat(getComputedStyle(page).lineHeight);
+function uncover(wait = 0) {
+  const fresh = [...page.querySelectorAll             (".new")];
+  if (!fresh.length) return;
+  const line = lineHeight(), boxes = fresh.map((e) => e.getBoundingClientRect());
+  fresh.forEach((e, i) => {
+    const { top, height } = boxes[i];
+    e.style.setProperty("--edge", `${EDGE * line}px`);
+    e.style.setProperty("--above", `${-height - EDGE * line}px`);
+    e.style.animationDelay = `${wait + ((top - boxes[0].top) / line) * LINE}ms`;
+    e.style.animationDuration = `${(height / line + EDGE) * LINE}ms`;
+  });
+}
+page.addEventListener("animationend", (e) => (e.target           ).classList.remove("new"));
+
+/** Draws the page. What came with turn `from` appears bit by bit. */
+function draw(from = Infinity) {
+  scrolls++;
+  const all = pages(), last = shown === all.length - 1, moving = from < Infinity;
+  const add = (e             , fresh         ) => {
+    if (fresh) e.classList.add("new");
+    page.append(e);
+  };
+  page.replaceChildren();
+  $("place").querySelector("small") .textContent = book ? `${book.episode}. ${engine.story.title}` : engine.story.title;
+  if (!shown) {
+    const { title, source } = book ?? engine.story, cover = book ? book.cover : pictures(engine.story)[0];
+    add(element("h1", "", title), false);
+    if (source) add(element("p", "source", source), false);
+    if (book) add(element("h2", "", `${say.episode(book.episode)}: ${engine.story.title}`), false);
+    if (cover) {
+      const image = imageOf(cover.file);
+      image.alt = cover.caption;
+      image.className = "cover";
+      add(image, false);
+    }
+    for (const text of engine.story.intro) add(element("p", "intro", text), false);
+  }
+  const next = book?.next, onward = !!next && endingsOf(story.scenes).some((e) => e.next && e.name === now().ending);
+  for (const b of all[shown]) {
+    const fresh = b.turn >= from;
+    if (b.kind === "title") add(element("h2", "", b.text), false); // It comes in with the page.
+    else if (b.kind === "end") add(element("p", "end", onward ? say.endOf(book .episode) : say.end), fresh);
+    else if (b.kind === "image") add(picture(b.file , b.text), fresh);
+    else {
+      const p = paragraph(b.text);
+      if (b.did) p.classList.add("did");
+      add(p, fresh);
+    }
+  }
+  if (last) {
+    const choices = engine.open(now()), list = element("div", "choices");
+    list.setAttribute("role", "group");
+    list.setAttribute("aria-label", say.choices);
+    const offer = (label        , act            ) => { const b = element("button", "", label); b.addEventListener("click", act); list.append(b); };
+    for (const m of choices) offer(capital(m.when), () => { log({ did: m.when }); take(engine.play(now(), m.id), m.when); });
+    if (!choices.length && engine.waiting(now())) offer(say.wait, () => { log({ waited: true }); take(engine.wait(now())); });
+    if (list.childElementCount) add(list, moving);
+  }
+  if (last && now().over && next && !onward) add(element("p", "hint", endingsOf(story.scenes).find((e) => e.hint) .hint), moving);
+  // Where the next episode is not the next step, starting again is, or another story.
+  if (last && now().over && !onward) {
+    const box = element("div", "choices restart"), restart = element("button", "", say.again);
+    restart.addEventListener("click", () => $("again").click());
+    box.append(restart, menu.querySelector("a") .cloneNode(true));
+    add(box, moving);
+  }
+  if (!last) {
+    const on = element("button", "turn", all[beside(1, all)][0].text);
+    on.addEventListener("click", () => turn(beside(1)));
+    add(on, moving);
+  } else if (onward) {
+    const on = element("a", "turn", `${say.episode(book .episode + 1)}: ${next.title}`)                     ;
+    on.href = next.link;
+    add(on, moving);
+  }
+  prepare();
+  $("place").querySelector("b") .textContent = shown ? all[shown][0].text : say.cover;
+  $                   ("back").disabled = !shown;
+  $                   ("forward").disabled = last;
+  $                   ("latest").disabled = shown >= reached;
+  $                   ("from").disabled = restart(all) === undefined;
+  $                   ("undo").disabled = (undone && !STORY.served) || turns.length < 2 || shown < reached;
+}
+
+/** Shows another page. A copy of the old one slides out and fades, while the new one comes in from the other side. */
+function show(to        , change            ) {
+  const way = Math.sign(to - shown), old = page.cloneNode(true)               , { top } = page.getBoundingClientRect();
+  document.querySelector(".leaving")?.remove();
+  if (way && !still()) {
+    old.removeAttribute("id");
+    old.className = "leaving";
+    old.inert = true;
+    old.style.top = `${top}px`;
+    for (const e of old.querySelectorAll(".new")) e.classList.remove("new");
+    old.addEventListener("animationend", () => old.remove());
+    page.before(old);
+    document.body.style.setProperty("--way", String(way));
+    page.classList.remove("coming", "opening"); void page.offsetWidth; page.classList.add("coming");
+  }
+  shown = to;
+  change();
+}
+page.addEventListener("animationend", (e) => { if (e.target === page) page.classList.remove("coming", "opening"); });
+
+/** The page slides in when the book is opened, as if it had been turned to from the list of stories. */
+function enter() {
+  if (still()) return;
+  document.body.style.setProperty("--way", "1");
+  page.classList.remove("coming", "opening"); void page.offsetWidth; page.classList.add("opening");
+}
+// The browser's own back and forward buttons may bring the page back as it was, without loading it again.
+addEventListener("pageshow", (e) => { if (e.persisted) { toggle(false); enter(); } });
+
+function turn(to        ) {
+  show(to, () => {
+    const first = to > reached;
+    if (first) { reached = to; save(); }
+    // A page appears bit by bit the first time, and is simply there when leafing back and forth.
+    draw(first ? pages()[to][0].turn : Infinity);
+    scrollTo(0, 0);
+    uncover(300); // While it slides in, it is not to be seen yet.
+  });
+  // The button that was used may be gone with its page. Those at the top stay, and keep the focus.
+  if (document.activeElement?.closest("header")) return;
+  const title = page.querySelector             ("h1, h2") ;
+  title.tabIndex = -1;
+  title.focus({ preventScroll: true });
+}
+$("back").addEventListener("click", () => turn(beside(-1)));
+$("forward").addEventListener("click", () => turn(beside(1)));
+$("latest").addEventListener("click", () => turn(reached));
+/** To where the player left off: the end of the page, or its top if nothing has been done on it yet. */
+function resume() {
+  const here = pages()[shown];
+  scrollTo(0, here.length && here[here.length - 1].turn > here[0].turn ? document.body.scrollHeight : 0);
+}
+
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Where the bar at the top ends. */
+const bar = () => document.querySelector("header") .offsetHeight;
+/** How long the page takes to scroll to a reply, in milliseconds. Browsers have a speed of their own, but it is too quick here. */
+const SCROLL = 900;
+/** Counts the times the page has scrolled by itself, so that an older one can tell that it is over. */
+let scrolls = 0;
+/** Brings the reply into view, but never scrolls past its first line. One that is longer than the screen starts at the top. */
+function follow() {
+  const fresh = [...page.querySelectorAll             (".new")];
+  if (!fresh.length) return;
+  uncover();
+  const top = fresh[0].getBoundingClientRect().top, bottom = fresh[fresh.length - 1].getBoundingClientRect().bottom, floor = innerHeight - 40, ceiling = bar() + 16;
+  const most = document.documentElement.scrollHeight - innerHeight - scrollY;
+  const far = Math.min(most, bottom - top <= floor - ceiling ? Math.max(0, bottom - floor) : top - ceiling);
+  if (still()) return scrollBy(0, far);
+  const from = scrollY, begin = performance.now(), me = ++scrolls;
+  let at = from;
+  const step = (time        ) => {
+    // Whoever scrolls by hand is left alone.
+    if (scrolls !== me || Math.abs(scrollY - at) > 2) return;
+    const part = Math.min(1, Math.max(0, time - begin) / SCROLL);
+    at = from + far * (1 - (1 - part) ** 3); // Quick to start, and a long soft landing.
+    scrollTo(0, at);
+    if (part < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+/** Shows at once whatever is still to appear, for those who do not want to wait. */
+function reveal() { for (const e of page.querySelectorAll(".new")) for (const a of e.getAnimations()) a.finish(); }
+document.addEventListener("pointerdown", reveal);
+
+function take(step      , did         ) {
+  const scene = now().scene;
+  turns.push({ ...step, did, scene });
+  undone = false;
+  save();
+  draw(turns.length - 1);
+  follow();
+  // The button that was used is gone. From the reply, the next choices are one step on with the keyboard.
+  const reply = page.querySelector             (".new");
+  if (!reply) return;
+  reply.tabIndex = -1;
+  reply.focus({ preventScroll: true });
+}
+
+const menu = $("menu");
+function toggle(open         ) {
+  // What is hidden cannot keep the focus.
+  if (!open && menu.contains(document.activeElement)) $("open").focus({ preventScroll: true });
+  menu.hidden = !open;
+  $("open").setAttribute("aria-expanded", String(open));
+}
+$("open").addEventListener("click", () => toggle(Boolean(menu.hidden)));
+menu.addEventListener("click", () => toggle(false)); // Something in it, or the screen around it.
+menu.addEventListener("focusout", (e) => { if (e.relatedTarget && !menu.contains(e.relatedTarget        )) toggle(false); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") { toggle(false); form.hidden = true; } });
+
+$("undo").addEventListener("click", () => {
+  log({ undo: turns[turns.length - 1].did ?? "" });
+  turns.pop();
+  undone = true;
+  const was = shown, to = pages().length - 1;
+  show(to, () => { reached = to; save(); draw(); if (to !== was) resume(); });
+});
+$("again").addEventListener("click", () => {
+  if (turns.length > 1 && !confirm(say.confirm(!!book))) return;
+  log({ again: true });
+  turns = [{ ...engine.start() }];
+  undone = false;
+  show(0, () => { reached = 0; save(); draw(); scrollTo(0, 0); });
+});
+$("from").addEventListener("click", () => {
+  const at = restart() ;
+  log({ from: pages()[shown][0].text });
+  turns = turns.slice(0, at + 1);
+  // Only what is done from now on can be undone.
+  undone = true;
+  reached = shown;
+  save();
+  draw(at);
+  scrollTo(0, 0);
+  uncover();
+});
+$("note").hidden = !STORY.served;
+// The menu closes first, and then gives the focus away.
+$("note").addEventListener("click", () => { toggle(false); form.hidden = false; form.querySelector("input") .focus(); });
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const input = form.querySelector("input") , save = form.querySelector("button") , note = input.value.trim();
+  if (note) log({ note, after: turns[turns.length - 1].did ?? "" });
+  input.value = "";
+  if (note) save.textContent = say.saved;
+  setTimeout(() => { form.hidden = true; save.textContent = say.save; }, note ? 900 : 0);
+});
+
+restore();
+collect();
+draw();
+resume();
+enter();
+
+</script>
+</body>
+</html>

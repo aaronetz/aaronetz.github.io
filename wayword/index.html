@@ -7,15 +7,28 @@
 <link rel="icon" href="data:,">
 <title>Wayword</title>
 <style>
-:root { --page: #fbf9f4; --ink: #24211c; --faint: #6f685c; --line: #ddd6c8; --link: #1f5a96; --card: #ffffff; }
+:root { --side: 1; --page: #fbf9f4; --ink: #24211c; --faint: #6f685c; --line: #ddd6c8; --link: #1f5a96; --card: #ffffff; }
 @media (prefers-color-scheme: dark) { :root { --page: #191816; --ink: #e4dfd4; --faint: #9d9586; --line: #3a372f; --link: #8dbdf0; --card: #232119; } }
 body { max-width: 38rem; margin: 0 auto; padding: 2rem 1.25rem; background: var(--page); color: var(--ink); font: 1.125rem/1.65 Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif; }
-h1 { font-size: 1.7rem; line-height: 1.25; margin: 0 0 1.5rem; }
+/* A card in a language that is read from the right is laid out that way. Firefox would align it like the list it is in. */
+[dir=rtl] { --side: -1; }
+li { text-align: start; }
+/* Hebrew has no italics of its own, and a slanted one is hard to read. The fonts are those that place vowel marks well. */
+:lang(he) { font-style: normal !important; font-variant: normal !important; }
+em:lang(he) { font-weight: 600; }
+li:lang(he) { font-family: "Frank Ruhl Libre", "David Libre", "Noto Serif Hebrew", "SBL Hebrew", David, "Times New Roman", serif; }
+/* The cards have a way of their own to be shown, which would win. */
+[hidden] { display: none !important; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; margin: 0 0 1.1rem; }
+h1 { font-size: 1.7rem; line-height: 1.25; margin: 0; }
+select { min-height: 44px; padding: 0 .6rem; font: inherit; font-size: 1rem; color: var(--link); background: var(--card); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+select:hover { border-color: var(--link); }
 ul { list-style: none; margin: 0; padding: 0; }
 li.card { position: relative; display: flow-root; box-sizing: border-box; margin: 0 0 1.25rem; padding: 1.1rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
 li.card:not(.closed):hover { border-color: var(--link); }
 /* The title and the source take the full width, and the text below them flows around the picture. */
-li img { float: left; width: 9.5rem; height: auto; margin: .3rem 1.25rem .75rem 0; border-radius: 4px; }
+li img { float: left; width: 9.5rem; height: auto; margin: .3rem 0 .75rem; margin-inline-end: 1.25rem; border-radius: 4px; }
+[dir=rtl] img { float: right; }
 h2 { font-size: 1.3rem; line-height: 1.3; margin: 0 0 .5rem; text-wrap: balance; }
 h3 { font-size: 1.05rem; line-height: 1.35; margin: 0; text-wrap: balance; }
 /* All of the entry is the link, so the title does not need to look like one. */
@@ -26,7 +39,7 @@ a:focus-visible { outline: none; }
 a:focus-visible::after { outline: 2px solid var(--link); outline-offset: 2px; }
 p { margin: 0 0 .5rem; font-size: 1rem; line-height: 1.5; }
 .time { color: var(--faint); font-size: .9rem; }
-.go { color: var(--link); font-weight: bold; text-align: right; }
+.go { color: var(--link); font-weight: bold; text-align: end; }
 .go:empty { display: none; }
 .source { margin: -.25rem 0 .6rem; color: var(--faint); font-size: .9rem; font-style: italic; }
 /* The episode that the card shows, between arrows to the others. They are above the link, so that they can be clicked. */
@@ -49,6 +62,8 @@ li.leaving { position: absolute; margin: 0; visibility: hidden; pointer-events: 
 @keyframes fade { from { opacity: 0; } }
 .closed h3, .unlock { color: var(--faint); }
 .unlock { font-style: italic; }
+/* Only on the local server: a story with mistakes, and what they are. */
+.broken { margin: 0 0 1.25rem; padding: .9rem; border: 1px dashed var(--faint); border-radius: 12px; font-size: .85rem; white-space: pre-wrap; }
 /* What the player has done is set apart from what the story is. It is above the link, so that it can be clicked. */
 details { position: relative; z-index: 2; clear: both; margin-top: .8rem; padding-top: .45rem; border-top: 1px solid var(--line); font-size: .9rem; line-height: 1.45; }
 summary { width: fit-content; padding: .2rem 0 .3rem; list-style: none; cursor: pointer; }
@@ -56,75 +71,135 @@ summary::-webkit-details-marker { display: none; }
 summary span { display: block; padding: .15rem 0; }
 .found { color: var(--link); }
 .found::before { content: "▸" / ""; display: inline-block; width: 1.1em; }
+[dir=rtl] .found::before { content: "◂" / ""; }
 [open] .found::before { content: "▾" / ""; }
 details ul { display: grid; gap: .6rem; padding: .4rem 0 .2rem; }
 details li { padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--page); }
 details b { display: block; }
 details .gap { display: grid; place-items: center; border: 1px dashed var(--faint); background: none; color: var(--faint); font-size: 1.3rem; }
 /* The list slides in from the left, as an earlier page does in a story. */
-.coming > h1, .coming > ul { animation: come .32s ease-out; }
-@keyframes come { from { opacity: 0; transform: translateX(calc(var(--way, -1) * 4rem)); } }
-@keyframes leave { to { opacity: 0; transform: translateX(calc(var(--way) * -4rem)); } }
+.coming > header, .coming > ul { animation: come .32s ease-out; }
+@keyframes come { from { opacity: 0; transform: translateX(calc(var(--way, -1) * var(--side) * 4rem)); } }
+@keyframes leave { to { opacity: 0; transform: translateX(calc(var(--way) * var(--side) * -4rem)); } }
 @media (prefers-reduced-motion: reduce) { .coming > * { animation: none !important; } }
-@media (max-width: 30rem) { li.card { padding: .9rem; } li img { width: 7.5rem; margin-right: 1rem; } }
+@media (max-width: 30rem) { li.card { padding: .9rem; } li img { width: 7.5rem; margin-inline-end: 1rem; } }
 @media (prefers-color-scheme: dark) { li img { filter: sepia(.2) brightness(.85); } }
 </style>
 </head>
 <body class="coming">
-<h1>Wayword</h1>
+<header><h1>Wayword</h1><select id="language" autocomplete="off"><option value="en" lang="en">English</option><option value="he" lang="he">עברית</option></select></header>
+
 <ul>
-<li class="card"><h2><a href="jekyll-and-hyde-1.html">Strange Case of Dr Jekyll and Mr Hyde</a></h2><p class="source">Adapted from Robert Louis Stevenson, 1886. Pictures: Charles Raymond Macauley, 1904.</p><div class="episode"><button aria-label="Previous episode" title="Previous episode">‹</button><h3 aria-live="polite"><span>Episode 1: The Search for Mr. Hyde</span></h3><button aria-label="Next episode" title="Next episode">›</button></div><img src="images/jekyll-and-hyde/cover.jpg" width="640" height="1031" loading="lazy" alt=""><div class="part" data-story="jekyll-and-hyde-1" data-link="jekyll-and-hyde-1.html" data-episode="Episode 1" data-title="The Search for Mr. Hyde"><p class="about">You are Mr. Utterson, a London lawyer: lean, long, dusty, dreary and yet somehow lovable. You are austere with yourself and patient with others, and you have often been the last good influence in the lives of downgoing men. In your safe lies the will of an old friend, and you have never liked it.</p><p class="time">Estimated play time: 45m</p><p class="go"></p><details hidden><summary><span class="made"></span><span class="found"></span></summary><ul></ul></details></div><div class="part" data-story="jekyll-and-hyde-2" data-link="jekyll-and-hyde-2.html" data-episode="Episode 2" data-title="The Last Night" hidden><p class="about">You are Mr. Utterson, the lawyer. In October a young man named Edward Hyde murdered Sir Danvers Carew in the street, and vanished. Your old friend Dr. Henry Jekyll had left everything to him in his will, and has sworn to you that he is done with him in this world.</p><p class="unlock" hidden></p><p class="time">Estimated play time: 1h</p><p class="go"></p><details hidden><summary><span class="made"></span><span class="found"></span></summary><ul></ul></details></div><div class="part" data-story="jekyll-and-hyde-3" data-link="jekyll-and-hyde-3.html" data-episode="Episode 3" data-title="The Two Narratives" hidden><p class="about">Two sealed papers lie before Mr. Utterson, the lawyer, and you are the men who wrote them: first Dr. Hastie Lanyon, on a night in January, and after him Dr. Henry Jekyll. All three had been friends since they were young.</p><p class="unlock" hidden></p><p class="time">Estimated play time: 1h</p><p class="go"></p><details hidden><summary><span class="made"></span><span class="found"></span></summary><ul></ul></details></div></li>
-<li class="card"><h2><a href="speckled-band.html">The Adventure of the Speckled Band</a></h2><p class="source">Adapted from Arthur Conan Doyle, 1892. Cover: The Adventures of Sherlock Holmes. Pictures: Sidney Paget.</p><img src="images/speckled-band/cover.jpg" width="440" height="698" loading="lazy" alt=""><div class="part" data-story="speckled-band" data-link="speckled-band.html"><p class="about">You are Dr. John Watson, late of the Army Medical Department, sharing rooms in Baker Street with the most remarkable detective in England. You are brave, loyal, and usually one step behind.</p><p class="time">Estimated play time: 1h</p><p class="go"></p><details hidden><summary><span class="made"></span><span class="found"></span></summary><ul></ul></details></div></li>
-<li class="card"><h2><a href="monkeys-paw.html">The Monkey's Paw</a></h2><p class="source">Adapted from W. W. Jacobs, 1902. Cover: The Lady of the Barge. Picture: Maurice Greiffenhagen.</p><img src="images/monkeys-paw/cover.jpg" width="480" height="778" loading="lazy" alt=""><div class="part" data-story="monkeys-paw" data-link="monkeys-paw.html"><p class="about">You are Mr. White, of Laburnam Villa, an old man with a thin grey beard, bold ideas about chess, a wife, a grown son, and very nearly everything that you want.</p><p class="time">Estimated play time: 30m</p><p class="go"></p><details hidden><summary><span class="made"></span><span class="found"></span></summary><ul></ul></details></div></li>
-<li class="card"><h2><a href="red-room.html">The Red Room</a></h2><p class="source">Adapted from H. G. Wells, 1896. Cover: The Plattner Story and Others.</p><img src="images/red-room/cover.jpg" width="480" height="738" loading="lazy" alt=""><div class="part" data-story="red-room" data-link="red-room.html"><p class="about">You are a man of eight-and-twenty, with good nerves and a revolver in your pocket. You have come to Lorraine Castle to pass the night in a room that is said to be haunted, and you have never seen a ghost.</p><p class="time">Estimated play time: 45m</p><p class="go"></p><details hidden><summary><span class="made"></span><span class="found"></span></summary><ul></ul></details></div></li>
+<li class="card" lang="en" dir="ltr"><h2><a href="alice-in-wonderland-1.html">Alice's Adventures in Wonderland</a></h2><p class="source">Adapted from Lewis Carroll, 1865. Pictures: Charles Robinson, 1907.</p><div class="episode"><button aria-label="Previous part" title="Previous part">‹</button><h3 aria-live="polite"><span>Part 1: Down the Rabbit-Hole</span></h3><button aria-label="Next part" title="Next part">›</button></div><img src="images/alice-in-wonderland/cover.jpg" width="560" height="641" loading="lazy" alt=""><div class="part" data-story="alice-in-wonderland-1" data-link="alice-in-wonderland-1.html" data-episode="1" data-title="Down the Rabbit-Hole"><p class="about">You are Alice. You know all sorts of things, for you have learnt them in the schoolroom, and you are very fond of pretending to be two people. It is a hot day, and you are sitting by your sister on the bank.</p><p class="time">Estimated play time: 1h 15m</p><p class="go"></p><details hidden><summary><span class="made"></span><span class="found"></span></summary><ul></ul></details></div><div class="part" data-story="alice-in-wonderland-2" data-link="alice-in-wonderland-2.html" data-episode="2" data-title="Who Stole the Tarts?" hidden><p class="about">You are Alice, who went down the rabbit-hole after the White Rabbit. After a good many curious things you have got into the loveliest garden you ever saw, among the bright flower-beds and the cool fountains.</p><p class="unlock" hidden></p><p class="time">Estimated play time: 1h</p><p class="go"></p><details hidden><summary><span class="made"></span><span class="found"></span></summary><ul></ul></details></div></li>
+<li class="card" lang="en" dir="ltr"><h2><a href="jekyll-and-hyde-1.html">Strange Case of Dr Jekyll and Mr Hyde</a></h2><p class="source">Adapted from Robert Louis Stevenson, 1886. Pictures: Charles Raymond Macauley, 1904.</p><div class="episode"><button aria-label="Previous part" title="Previous part">‹</button><h3 aria-live="polite"><span>Part 1: The Search for Mr. Hyde</span></h3><button aria-label="Next part" title="Next part">›</button></div><img src="images/jekyll-and-hyde/cover.jpg" width="640" height="1031" loading="lazy" alt=""><div class="part" data-story="jekyll-and-hyde-1" data-link="jekyll-and-hyde-1.html" data-episode="1" data-title="The Search for Mr. Hyde"><p class="about">You are Mr. Utterson, a London lawyer: lean, long, dusty, dreary and yet somehow lovable. You are austere with yourself and patient with others, and you have often been the last good influence in the lives of downgoing men. In your safe lies the will of an old friend, and you have never liked it.</p><p class="time">Estimated play time: 45m</p><p class="go"></p><details hidden><summary><span class="made"></span><span class="found"></span></summary><ul></ul></details></div><div class="part" data-story="jekyll-and-hyde-2" data-link="jekyll-and-hyde-2.html" data-episode="2" data-title="The Last Night" hidden><p class="about">You are Mr. Utterson, the lawyer. In October a young man named Edward Hyde murdered Sir Danvers Carew in the street, and vanished. Your old friend Dr. Henry Jekyll had left everything to him in his will, and has sworn to you that he is done with him in this world.</p><p class="unlock" hidden></p><p class="time">Estimated play time: 1h</p><p class="go"></p><details hidden><summary><span class="made"></span><span class="found"></span></summary><ul></ul></details></div><div class="part" data-story="jekyll-and-hyde-3" data-link="jekyll-and-hyde-3.html" data-episode="3" data-title="The Two Narratives" hidden><p class="about">Two sealed papers lie before Mr. Utterson, the lawyer, and you are the men who wrote them: first Dr. Hastie Lanyon, on a night in January, and after him Dr. Henry Jekyll. All three had been friends since they were young.</p><p class="unlock" hidden></p><p class="time">Estimated play time: 1h</p><p class="go"></p><details hidden><summary><span class="made"></span><span class="found"></span></summary><ul></ul></details></div></li>
+<li class="card" lang="en" dir="ltr"><h2><a href="speckled-band.html">The Adventure of the Speckled Band</a></h2><p class="source">Adapted from Arthur Conan Doyle, 1892. Cover: The Adventures of Sherlock Holmes. Pictures: Sidney Paget.</p><img src="images/speckled-band/cover.jpg" width="440" height="698" loading="lazy" alt=""><div class="part" data-story="speckled-band" data-link="speckled-band.html"><p class="about">You are Dr. John Watson, late of the Army Medical Department, sharing rooms in Baker Street with the most remarkable detective in England. You are brave, loyal, and usually one step behind.</p><p class="time">Estimated play time: 1h</p><p class="go"></p><details hidden><summary><span class="made"></span><span class="found"></span></summary><ul></ul></details></div></li>
+<li class="card" lang="en" dir="ltr"><h2><a href="monkeys-paw.html">The Monkey's Paw</a></h2><p class="source">Adapted from W. W. Jacobs, 1902. Cover: The Lady of the Barge. Picture: Maurice Greiffenhagen.</p><img src="images/monkeys-paw/cover.jpg" width="480" height="778" loading="lazy" alt=""><div class="part" data-story="monkeys-paw" data-link="monkeys-paw.html"><p class="about">You are Mr. White, of Laburnam Villa, an old man with a thin grey beard, bold ideas about chess, a wife, a grown son, and very nearly everything that you want.</p><p class="time">Estimated play time: 30m</p><p class="go"></p><details hidden><summary><span class="made"></span><span class="found"></span></summary><ul></ul></details></div></li>
+<li class="card" lang="en" dir="ltr"><h2><a href="red-room.html">The Red Room</a></h2><p class="source">Adapted from H. G. Wells, 1896. Cover: The Plattner Story and Others.</p><img src="images/red-room/cover.jpg" width="480" height="738" loading="lazy" alt=""><div class="part" data-story="red-room" data-link="red-room.html"><p class="about">You are a man of eight-and-twenty, with good nerves and a revolver in your pocket. You have come to Lorraine Castle to pass the night in a room that is said to be haunted, and you have never seen a ghost.</p><p class="time">Estimated play time: 45m</p><p class="go"></p><details hidden><summary><span class="made"></span><span class="found"></span></summary><ul></ul></details></div></li>
+<li class="card" lang="he" dir="rtl"><h2><a href="alice-hebrew-1.html">עליסה בארץ הנפלאות</a></h2><p class="source">על פי לואיס קרול, בתרגום אריה ליב סמיאטיצקי, 1924. ציורים: צ'רלס רובינסון, 1907</p><div class="episode"><button aria-label="החלק הקודם" title="החלק הקודם">‹</button><h3 aria-live="polite"><span>חלק 1: במחילת השפן</span></h3><button aria-label="החלק הבא" title="החלק הבא">›</button></div><img src="images/alice-hebrew/cover.jpg" width="560" height="641" loading="lazy" alt=""><div class="part" data-story="alice-hebrew-1" data-link="alice-hebrew-1.html" data-episode="1" data-title="במחילת השפן"><p class="about">את עליסה. הרבה דברים את יודעת, כי למדת אותם בחדר הלימודים, ואת אוהבת לראות בדמיונך, כאילו שני אנשים מתרוצצים בקרבך. היום חם מאוד, ואת יושבת ליד אחותך על הגבע.</p><p class="time">זמן משחק משוער: שעה</p><p class="go"></p><details hidden><summary><span class="made"></span><span class="found"></span></summary><ul></ul></details></div><div class="part" data-story="alice-hebrew-2" data-link="alice-hebrew-2.html" data-episode="2" data-title="מי בא והוליך את הלביבות?" hidden><p class="about">את עליסה, שירדה אחרי השפן הצחור אל תוך מחילתו. פגעים ומראות משונים קרו אותך בדרך, ועתה את עומדת בתוך גן גדול ונפלא, ומסביב לך ערוגות פרחים ומזרקות מים.</p><p class="unlock" hidden></p><p class="time">זמן משחק משוער: 45 דקות</p><p class="go"></p><details hidden><summary><span class="made"></span><span class="found"></span></summary><ul></ul></details></div></li>
 </ul>
 <script>
+const ENDINGS = {"alice-hebrew-1":[{"name":"זר המרגניות","description":"נשארת על הגבע עם המרגניות, והנחת לשפן הצחור ללכת לדרכו."},{"name":"כמו נר","description":"הוספת לנפנף על פנייך, וקטנת וקטנת, עד שכבית כמו נר."},{"name":"אין מקום לגדול","description":"הנחת לרקיקים, ונשארת בבית השפן לעולם ועד. הבית היה בדיוק במידתך."},{"name":"נחש משבט אחר","description":"הסכמת עם היונה. טוב לדעת סוף סוף מי את."},{"name":"קערות ופלפלין","description":"ישבת לטפל בתינוק עד שתשוב הנסיכה, ומן היום ההוא הכיסא שלך."},{"name":"תמיד שעת תה","description":"עברת עם כולם מכוס אל כוס, מסביב לשולחן. השעה שש, ויש גם מקומות יתרים."},{"name":"רק מכשולים ומכשולים","description":"קטנת בטרם היה מפתח הזהב בידך, ואחר כך עשית זאת שוב. הכול מתחיל מן ההתחלה."},{"name":"גן שאין כמוהו","description":"לקחת תחילה את המפתח, ואחר כך אכלת מן הפטרייה, והגעת סוף סוף אל הגן, כמו בספר.","next":true,"hint":"הסיפור נמשך בגן נאה ורענן, שאין כמוהו בכל העולם."}],"alice-hebrew-2":[{"name":"אחר שכל השאר כבר נעלם","description":"למדת מיובב החתול איך נמלטים באין רואה, ונעלמת מעט מעט, החל בסנדלים. בת צחוקך נעלמה אחרונה."},{"name":"אין לך דבר שאין בו מוסר השכל","description":"עזרת לנסיכה למצוא את מוסר ההשכל שבפלפל, ושוב לא יכולת לחדול. ומה מוסר ההשכל של כל זה, עוד לא נודע."},{"name":"סלחתי לכולכם","description":"ביקשת סליחה מאת המלכה על שלא ידעת את תורך, ונידונת למיתה עם כל השאר. המלך סלח לכולכם, ושלח אתכם הביתה."},{"name":"נחוגה עם גלים במחול","description":"יצאת בסדרה השנייה של מחול הסרטנים, והיא נמשכה אל תוך הים. חונכת שם חינוך טוב, ואל המשפט לא הגעת."},{"name":"ותאכל ותשבע","description":"רעבת, ולקחת לביבה מן הקערה שבאמצע האולם. שפטו אותך במקום עבדון האדמוני, עד שתמו הלביבות."},{"name":"החוק העתיק בכל החוקים","description":"קיימת את חוקו של המלך על מי שקומתו יתרה על מיל אחד, ויצאת מן האולם. בחוץ היה די מקום, והדבר נעשה אמת."},{"name":"תחילה העונש","description":"שמרת את פתחי פיך בשעה שדיברה המלכה דברי שטות. היה אפוא העונש תחילה, ואחריו כל שאר המשפט, עד שהגיעו אל ההתחלה."},{"name":"ימי קיץ ושמש","description":"אמרת להם שרק קלפים כולם, והתעוררת על הגבע, ורצת הביתה אל התה, כמו בספר."}],"alice-in-wonderland-1":[{"name":"The Daisy-Chain","description":"You stayed on the bank with the daisies, and let the White Rabbit go by."},{"name":"Like a Candle","description":"You went on fanning yourself, and grew smaller and smaller, until you went out altogether."},{"name":"No Room to Grow","description":"You let the little cakes lie, and stayed in the White Rabbit's house for ever and ever. It fitted you very closely."},{"name":"A Kind of Serpent","description":"You gave the Pigeon right, and it is a great thing to know at last what one is."},{"name":"Plates and Pepper","description":"You sat down to nurse the Duchess's baby till she came back, and the stool has been yours from that day on."},{"name":"Always Tea-Time","description":"You moved on round the table with the others. It is six o'clock, and there is plenty of room."},{"name":"Things Are Worse Than Ever","description":"You grew small before you had the golden key, and then you did it again. It all begins from the beginning."},{"name":"The Loveliest Garden","description":"You took the golden key first, and then the mushroom, and got into the garden at last, as the book has it.","next":true,"hint":"The story goes on in the loveliest garden you ever saw."}],"alice-in-wonderland-2":[{"name":"Some Time After the Rest","description":"You learned from the Cheshire Cat how to get away without being seen, and vanished quite slowly, beginning with the shoes. Your smile was the last to go."},{"name":"Everything's Got a Moral","description":"You helped the Duchess to find the moral of the pepper, and then you could not leave off. The moral of that is not known yet."},{"name":"You Are All Pardoned","description":"You begged the Queen's pardon for not knowing your turn, and were put under sentence of execution with everybody else. The King pardoned all of you, and sent you home."},{"name":"Will You Join the Dance?","description":"You joined the second figure of the Lobster Quadrille, and it went on into the sea. You had the best of educations there, and missed the trial."},{"name":"And Took Them Quite Away","description":"You were hungry, and took a tart from the dish in the middle of the court. They tried you for it instead of the Knave, until the tarts were all eaten."},{"name":"The Oldest Rule in the Book","description":"You kept the King's rule about persons more than a mile high, and left the court. Outside there was room enough for it to come true."},{"name":"Sentence First","description":"You held your tongue when the Queen was talking nonsense. So the sentence came first, and the rest of the trial after it, as far as the beginning."},{"name":"The Happy Summer Days","description":"You told them that they were nothing but a pack of cards, and woke up on the bank, and ran in to tea, as the book has it."}],"jekyll-and-hyde-1":[{"name":"The Less I Ask","description":"You liked Enfield's rule, and kept to it. You met the man with the key all the same, when he came for his inheritance."},{"name":"Mr. Seek","description":"You followed Mr. Hyde in at the door, in the dark. The children found you on the steps in the morning."},{"name":"One Little Word","description":"You would not promise to help Mr. Hyde to his rights, and Dr. Jekyll took his will to a lawyer who would."},{"name":"If It Came to a Trial","description":"You told the police whose stick it was. They never found Mr. Hyde, but they had found his friend."},{"name":"A Thousand Generosities","description":"You took Mr. Hyde's letter to the police. It did not lead them to him, but it led all of London to Dr. Jekyll's door, and closed it to you."},{"name":"An Invitation to Dinner","description":"You took the letter to Dr. Jekyll's table, to ask him about it. You found him so well that you locked it away and did not.","next":true},{"name":"Sleep Upon It","description":"You locked Mr. Hyde's letter away, and never learned what your clerk could have told you about it.","next":true},{"name":"Forge for a Murderer","description":"You had the two hands compared, and locked the letter in your safe, as the book has it.","next":true,"hint":"The story goes on with a letter locked in the lawyer's safe."}],"jekyll-and-hyde-2":[{"name":"The Bottom of These Mysteries","description":"You opened what your dead friend had asked you to leave sealed. What you read there you told to nobody, and you never went to Jekyll's door again, not even when his servant came to beg for your help."},{"name":"To Respect My Silence","description":"Your friend had begged you to respect his silence, and you did. So his old servant went back alone, and met whatever was behind the door by himself."},{"name":"If He Was to Ask You In","description":"The voice behind the door asked you in, and you went, though Poole had warned you not to. You did not come out again."},{"name":"Plain and Natural","description":"You had an explanation for everything that Poole had seen, and held to it, and left the door closed until it was too late to ask who was behind it."},{"name":"The Eddy of the Scandal","description":"You left the door to the police. What they found behind it was addressed to you alone, and by the next evening it was cried in the streets."},{"name":"We May at Least Save His Credit","description":"You burned the papers unread. Nobody could ever say a word against your friend, and you never learned what had become of him."},{"name":"I Would Say Nothing of This Paper","description":"You sent for the police at once, and told them everything but that you had two sealed papers to read.","next":true},{"name":"Back Before Midnight","description":"You broke down the door, and found Hyde dead behind it, and of your friend nothing but a sealed packet with your name on it. You went home to read it, as the book has it.","next":true,"hint":"The story goes on in two sealed papers."}],"jekyll-and-hyde-3":[{"name":"The Last of Henry Jekyll","description":"You put the letter down to madness, and stayed at home. Nobody has set eyes on Henry Jekyll since that night."},{"name":"Neither Richer Nor Wiser","description":"You let your visitor go forth with the glass, and were left as you were before. You never learned what was in it."},{"name":"A Beloved Daydream","description":"You emptied the first glass upon the ashes. You remained one man, with all his faults, and it remained a daydream."},{"name":"Despised and Friendless","description":"You cast in your lot with Hyde, at a blow and forever. He is not even conscious of all that you have lost."},{"name":"The Better Part","description":"You gave up the clothes and the house, and had the strength to keep to the better part. But you look for your hand every morning."},{"name":"A Man to Be Trusted","description":"You told Utterson everything on the day after the murder. It could not save you, but you were not alone with it."},{"name":"The Common Quarry of Mankind","description":"You went home in the shape of Hyde, and your own servants gave you up. No one would bring you what was in the drawer."},{"name":"In the Act of Writing","description":"You began one page more than there was time for. The throes of change took you in the act, and Hyde tore the confession in pieces."},{"name":"The True Hour of Death","description":"You laid down the pen in time, and sealed up your confession, as the book has it."}],"monkeys-paw":[{"name":"Better Let It Burn","description":"The soldier threw the paw on the fire, and you let it burn."},{"name":"Like a Sensible Man","description":"You snatched the paw off the fire, thought better of it, and threw it back."},{"name":"All That You Want","description":"You put the paw away without a single wish, and burned it before the week was out."},{"name":"Nobody at the Door","description":"You burned the talisman sooner than wish for your son, and your wife never spoke of it again."},{"name":"The Friend Who Never Came","description":"You wished that you had never heard of the paw. Your son is alive, and the friend who would have told you of it is dead."},{"name":"The Child She Has Nursed","description":"You wished your son alive again, and he came home just as the machinery left him."},{"name":"Whole and Well","description":"Your son came home without a mark upon him. The marks came out upon you and your wife instead."},{"name":"A Quiet and Deserted Road","description":"You made your third and last wish before your wife could draw the bolt, as the book has it."}],"red-room":[{"name":"Your Own Choosing","description":"You sat down by the fire with the three old people, and never went up to the Red Room."},{"name":"A Very Tangible Ghost","description":"You fired at a shadow in the corridor, and hit a bronze, and were not let into the Red Room."},{"name":"A Matter-of-Fact Phase","description":"You went down before midnight. Nothing had happened to you in the Red Room, and you never learned whether anything would have."},{"name":"So Much the Wiser","description":"You left the Red Room while there was still a candle alight, and never knew what put the others out."},{"name":"The End of the Vigil","description":"You found the door in the dark and ran, and fell headlong down the steps, as the young Duke had."},{"name":"An Open Mind","description":"You told everybody that it was only the draft, and showed the next one the way to the room."},{"name":"As One Who Hears a Tale","description":"You gave the old people a ghost that they knew, and did not tell them what you had really met with."},{"name":"Black Fear","description":"You lay in the daylight with your head bandaged, and told the three old people what is in the Red Room, as the book has it."}],"speckled-band":[{"name":"A Remarkable Story","description":"You let Holmes go alone, and had to be told how it ended."},{"name":"A Shot in the Park","description":"You fired your revolver at the laurels, and Dr. Roylott lived to be an old man."},{"name":"The Riddle Never Solved","description":"You struck a match too soon, and whatever was coming did not come."},{"name":"Two Dark Punctures","description":"You put out your hand in the dark, towards the sound."},{"name":"Kinder Than You Deserve","description":"You told the inspector the truth, and it was in the newspapers by the end of the week."},{"name":"A Dangerous Pet","description":"You told the inspector that it was an accident, and kept the secret for as long as the lady lived, as the book has it."}]};
+const CHOICES = {"alice-hebrew-1":157,"alice-hebrew-2":136,"alice-in-wonderland-1":157,"alice-in-wonderland-2":136,"jekyll-and-hyde-1":155,"jekyll-and-hyde-2":126,"jekyll-and-hyde-3":150,"monkeys-paw":115,"red-room":107,"speckled-band":92};
+/** What the pages themselves say, in the language of a story. A story in a language that is not here gets English. */
+                     
+                     
+                                        
+               
+                                                                           
+              
+                          
+                                                                                                                                                                       
+                                                                   
+               
+                                             
+                                                                                                      
+                    
+                                                                                                                                                            
+                                                                                                                                                                             
+  
+
+const ENGLISH        = {
+  dir: "ltr", name: "English", own: "as the book has it",
+  menu: "Menu", undo: "Undo last choice", again: "Begin again", from: "Begin again from this page", note: "Note", stories: "All stories", pages: "Pages", previous: "Previous page", next: "Next page", latest: "Latest page", cover: "Title Page",
+  noteLabel: "Note about what just happened", noteHint: "What did you notice?", save: "Save", saved: "Saved",
+  choices: "What to do", wait: "Go on", end: "The End",
+  episode: (n) => `Part ${n}`, endOf: (n) => `End of Part ${n}`, confirm: (episode) => `Begin ${episode ? "this part" : "the story"} again?`,
+  language: "Language", begin: "Begin", resume: (chapter) => (chapter ? `Continue: ${chapter}` : "Continue"), ended: (ending) => `The End: ${ending}`,
+  time: (h, m) => `Estimated play time: ${[h && `${h}h`, m && `${m}m`].filter(Boolean).join(" ")}`,
+  made: (percent) => `${percent}% of choices made`, found: (n, all) => `${n} of ${all} endings found`, missing: "Not found yet", unlock: (n) => `Complete Part ${n} to unlock.`, previousEpisode: "Previous part", nextEpisode: "Next part",
+};
+
+/** Whatever the player is told to do is an infinitive, which speaks to everybody. */
+const HEBREW        = {
+  dir: "rtl", name: "עברית", own: "כמו בספר",
+  menu: "תפריט", undo: "לבטל את הבחירה האחרונה", again: "להתחיל מבראשית", from: "להתחיל מחדש מהעמוד הזה", note: "הערה", stories: "כל הסיפורים", pages: "עמודים", previous: "העמוד הקודם", next: "העמוד הבא", latest: "העמוד האחרון", cover: "עמוד השער",
+  noteLabel: "הערה על מה שקרה עכשיו", noteHint: "מה כדאי לציין?", save: "לשמור", saved: "נשמר",
+  choices: "מה לעשות", wait: "להמשיך", end: "סוף",
+  episode: (n) => `חלק ${n}`, endOf: (n) => `סוף חלק ${n}`, confirm: (episode) => `להתחיל את ${episode ? "החלק" : "הסיפור"} מבראשית?`,
+  language: "שפה", begin: "להתחיל", resume: (chapter) => (chapter ? `להמשיך: ${chapter}` : "להמשיך"), ended: (ending) => `סוף: ${ending}`,
+  time: (h, m) => {
+    const hours = h > 2 ? `${h} שעות` : ["", "שעה", "שעתיים"][h];
+    return `זמן משחק משוער: ${!h ? `${m} דקות` : m === 30 ? `${hours} וחצי` : m ? `${hours} ו־${m} דקות` : hours}`;
+  },
+  made: (percent) => `${percent}% מהבחירות נעשו`, found: (n, all) => `נמצאו ${n} מתוך ${all} סופים`, missing: "עוד לא נמצא", unlock: (n) => `כדי לפתוח, יש להשלים את חלק ${n}.`, previousEpisode: "החלק הקודם", nextEpisode: "החלק הבא",
+};
+
+/** The language of a story is that of its title. */
+const languageOf = (title        ) => (/[א-ת]/.test(title) ? "he" : "en");
+const wordsOf = (language        )        => (language === "he" ? HEBREW : ENGLISH);
+
+                                              
+
+
+/** Put in by tools/page.ts: the endings of every story, and how many choices it has. */
+                                                                                 
+/** What a story keeps of where it was left. */
+                                                              
+
 // Each story keeps the names of the endings that were found, and the choices that were made. Endings not found are a question mark.
-const ENDINGS = {"jekyll-and-hyde-1":[{"name":"The Less I Ask","description":"You liked Enfield's rule, and kept to it. You met the man with the key all the same, when he came for his inheritance."},{"name":"Mr. Seek","description":"You followed Mr. Hyde in at the door, in the dark. The children found you on the steps in the morning."},{"name":"One Little Word","description":"You would not promise to help Mr. Hyde to his rights, and Dr. Jekyll took his will to a lawyer who would."},{"name":"If It Came to a Trial","description":"You told the police whose stick it was. They never found Mr. Hyde, but they had found his friend."},{"name":"A Thousand Generosities","description":"You took Mr. Hyde's letter to the police. It did not lead them to him, but it led all of London to Dr. Jekyll's door, and closed it to you."},{"name":"An Invitation to Dinner","description":"You took the letter to Dr. Jekyll's table, to ask him about it. You found him so well that you locked it away and did not.","next":true},{"name":"Sleep Upon It","description":"You locked Mr. Hyde's letter away, and never learned what your clerk could have told you about it.","next":true},{"name":"Forge for a Murderer","description":"You had the two hands compared, and locked the letter in your safe, as the book has it.","next":true,"hint":"The story goes on with a letter locked in the lawyer's safe."}],"jekyll-and-hyde-2":[{"name":"The Bottom of These Mysteries","description":"You opened what your dead friend had asked you to leave sealed. What you read there you told to nobody, and you never went to Jekyll's door again, not even when his servant came to beg for your help."},{"name":"To Respect My Silence","description":"Your friend had begged you to respect his silence, and you did. So his old servant went back alone, and met whatever was behind the door by himself."},{"name":"If He Was to Ask You In","description":"The voice behind the door asked you in, and you went, though Poole had warned you not to. You did not come out again."},{"name":"Plain and Natural","description":"You had an explanation for everything that Poole had seen, and held to it, and left the door closed until it was too late to ask who was behind it."},{"name":"The Eddy of the Scandal","description":"You left the door to the police. What they found behind it was addressed to you alone, and by the next evening it was cried in the streets."},{"name":"We May at Least Save His Credit","description":"You burned the papers unread. Nobody could ever say a word against your friend, and you never learned what had become of him."},{"name":"I Would Say Nothing of This Paper","description":"You sent for the police at once, and told them everything but that you had two sealed papers to read.","next":true},{"name":"Back Before Midnight","description":"You broke down the door, and found Hyde dead behind it, and of your friend nothing but a sealed packet with your name on it. You went home to read it, as the book has it.","next":true,"hint":"The story goes on in two sealed papers."}],"jekyll-and-hyde-3":[{"name":"The Last of Henry Jekyll","description":"You put the letter down to madness, and stayed at home. Nobody has set eyes on Henry Jekyll since that night."},{"name":"Neither Richer Nor Wiser","description":"You let your visitor go forth with the glass, and were left as you were before. You never learned what was in it."},{"name":"A Beloved Daydream","description":"You emptied the first glass upon the ashes. You remained one man, with all his faults, and it remained a daydream."},{"name":"Despised and Friendless","description":"You cast in your lot with Hyde, at a blow and forever. He is not even conscious of all that you have lost."},{"name":"The Better Part","description":"You gave up the clothes and the house, and had the strength to keep to the better part. But you look for your hand every morning."},{"name":"A Man to Be Trusted","description":"You told Utterson everything on the day after the murder. It could not save you, but you were not alone with it."},{"name":"The Common Quarry of Mankind","description":"You went home in the shape of Hyde, and your own servants gave you up. No one would bring you what was in the drawer."},{"name":"In the Act of Writing","description":"You began one page more than there was time for. The throes of change took you in the act, and Hyde tore the confession in pieces."},{"name":"The True Hour of Death","description":"You laid down the pen in time, and sealed up your confession, as the book has it."}],"monkeys-paw":[{"name":"Better Let It Burn","description":"The soldier threw the paw on the fire, and you let it burn."},{"name":"Like a Sensible Man","description":"You snatched the paw off the fire, thought better of it, and threw it back."},{"name":"All That You Want","description":"You put the paw away without a single wish, and burned it before the week was out."},{"name":"Nobody at the Door","description":"You burned the talisman sooner than wish for your son, and your wife never spoke of it again."},{"name":"The Friend Who Never Came","description":"You wished that you had never heard of the paw. Your son is alive, and the friend who would have told you of it is dead."},{"name":"The Child She Has Nursed","description":"You wished your son alive again, and he came home just as the machinery left him."},{"name":"Whole and Well","description":"Your son came home without a mark upon him. The marks came out upon you and your wife instead."},{"name":"A Quiet and Deserted Road","description":"You made your third and last wish before your wife could draw the bolt, as the book has it."}],"red-room":[{"name":"Your Own Choosing","description":"You sat down by the fire with the three old people, and never went up to the Red Room."},{"name":"A Very Tangible Ghost","description":"You fired at a shadow in the corridor, and hit a bronze, and were not let into the Red Room."},{"name":"A Matter-of-Fact Phase","description":"You went down before midnight. Nothing had happened to you in the Red Room, and you never learned whether anything would have."},{"name":"So Much the Wiser","description":"You left the Red Room while there was still a candle alight, and never knew what put the others out."},{"name":"The End of the Vigil","description":"You found the door in the dark and ran, and fell headlong down the steps, as the young Duke had."},{"name":"An Open Mind","description":"You told everybody that it was only the draft, and showed the next one the way to the room."},{"name":"As One Who Hears a Tale","description":"You gave the old people a ghost that they knew, and did not tell them what you had really met with."},{"name":"Black Fear","description":"You lay in the daylight with your head bandaged, and told the three old people what is in the Red Room, as the book has it."}],"speckled-band":[{"name":"A Remarkable Story","description":"You let Holmes go alone, and had to be told how it ended."},{"name":"A Shot in the Park","description":"You fired your revolver at the laurels, and Dr. Roylott lived to be an old man."},{"name":"The Riddle Never Solved","description":"You struck a match too soon, and whatever was coming did not come."},{"name":"Two Dark Punctures","description":"You put out your hand in the dark, towards the sound."},{"name":"Kinder Than You Deserve","description":"You told the inspector the truth, and it was in the newspapers by the end of the week."},{"name":"A Dangerous Pet","description":"You told the inspector that it was an accident, and kept the secret for as long as the lady lived, as the book has it."}]};
-const CHOICES = {"jekyll-and-hyde-1":155,"jekyll-and-hyde-2":126,"jekyll-and-hyde-3":150,"monkeys-paw":115,"red-room":107,"speckled-band":92};
-const read = (key) => { try { return localStorage.getItem(`wayword:${key}`); } catch { return null; /* private browsing */ } };
-const kept = (story, what) => { try { return JSON.parse(read(`${story}:${what}`)) ?? []; } catch { return []; } };
-const element = (tag, text, cls = "") => Object.assign(document.createElement(tag), { textContent: text, className: cls });
-function unknown(label) { const e = element("span", "?"); e.role = "img"; e.ariaLabel = label; return e; }
-const foundOf = (story) => ENDINGS[story].filter((e) => kept(story, "endings").includes(e.name));
+const read = (key        ) => { try { return localStorage.getItem(`wayword:${key}`); } catch { return null; /* private browsing */ } };
+const kept = (story        , what        )           => { try { return JSON.parse(read(`${story}:${what}`) ?? "null") ?? []; } catch { return []; } };
+/** What to say on this card: each is in the language of its story. */
+const sayOn = (e         ) => wordsOf(e.closest             ("[lang]") .lang);
+const element = (tag        , text        , cls = "") => Object.assign(document.createElement(tag), { textContent: text, className: cls });
+function unknown(label        ) { const e = element("span", "?"); e.role = "img"; e.ariaLabel = label; return e; }
+const foundOf = (story        ) => ENDINGS[story].filter((e) => kept(story, "endings").includes(e.name));
 /** The right ending of the episode before opens the next one. So does playing it by its address. */
-const closed = (part, before) => !!before?.dataset.story && !foundOf(before.dataset.story).some((e) => e.next) && read(part.dataset.story) === null;
+const closed = (part             , before              ) => !!before?.dataset.story && !foundOf(before.dataset.story).some((e) => e.next) && read(part.dataset.story ) === null;
 /** When a story was last played, and the chapter or the ending it opens at. Without a chapter it starts from the beginning. */
-function placeOf(story) {
+function placeOf(story        )       {
   try {
     // Before this was kept, there were only the choices.
-    return JSON.parse(read(`${story}:now`)) ?? (JSON.parse(read(story))?.length ? { at: 1, chapter: "" } : { at: 0 });
+    return JSON.parse(read(`${story}:now`) ?? "null") ?? (JSON.parse(read(story) ?? "null")?.length ? { at: 1, chapter: "" } : { at: 0 });
   } catch { return { at: 0 }; }
 }
 /** What a click on the card does. */
-function going({ chapter, ending }) {
-  if (chapter === undefined) return "Begin ›";
-  return ending ? `The End: ${ending} ›` : chapter ? `Continue: ${chapter} ›` : "Continue ›";
-}
+const going = ({ chapter, ending }      , say       ) => `${chapter === undefined ? say.begin : ending ? say.ended(ending) : say.resume(chapter)} ›`;
+const partsOf = (card             ) => [...card.querySelectorAll             (".part")];
 /** Shows one of the episodes on the card of a book. */
-function show(card, to) {
-  const parts = [...card.querySelectorAll(".part")], part = parts[to], lock = closed(part, parts[to - 1]), link = card.querySelector("h2 a"), [back, next] = card.querySelectorAll(".episode button");
+function show(card             , to        ) {
+  const parts = partsOf(card), part = parts[to], lock = closed(part, parts[to - 1]), link = card.querySelector                   ("h2 a") , [back, next] = card.querySelectorAll                   (".episode button");
   const lists = card.querySelectorAll("details"), open = [...lists].some((d) => d.open);
   parts.forEach((p) => { p.hidden = p !== part; });
   // An open list of endings stays open on the way through the episodes.
   lists.forEach((d, i) => { d.open = open && i === to; });
   card.classList.toggle("closed", lock);
-  card.querySelector("h3 span").textContent = `${part.dataset.episode}${lock ? "" : `: ${part.dataset.title}`}`;
-  if (lock) link.removeAttribute("href"); else link.href = part.dataset.link;
+  card.querySelector("h3 span") .textContent = `${sayOn(part).episode(Number(part.dataset.episode))}${lock ? "" : `: ${part.dataset.title}`}`;
+  if (lock) link.removeAttribute("href"); else link.href = part.dataset.link ;
   back.disabled = !to;
   next.disabled = to === parts.length - 1;
 }
 /** Lets the episode on the card out, and the next one in: `way` is 1 onward and -1 back. */
-function turn(card, way, change) {
+function turn(card             , way        , change            ) {
   document.querySelector(".leaving")?.remove();
   card.classList.remove("turning");
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
-  const old = card.cloneNode(true), { left, top, width, height } = card.getBoundingClientRect();
+  const old = card.cloneNode(true)               , { left, top, width, height } = card.getBoundingClientRect();
   old.classList.add("leaving");
   old.inert = true;
   Object.assign(old.style, { left: `${left + scrollX}px`, top: `${top + scrollY}px`, width: `${width}px`, height: `${height}px` });
-  old.addEventListener("animationend", (e) => { if (e.target.matches(".part")) old.remove(); });
-  for (const e of [old, card]) e.style.setProperty("--way", way);
+  old.addEventListener("animationend", (e) => { if ((e.target           ).matches(".part")) old.remove(); });
+  for (const e of [old, card]) e.style.setProperty("--way", String(way));
   document.body.append(old);
   card.getAnimations().forEach((a) => a.cancel());
   change();
@@ -133,52 +208,69 @@ function turn(card, way, change) {
   for (const e of [old, card]) e.animate({ height: [`${height}px`, `${now}px`] }, { duration: 470, easing: "ease-in-out" });
   card.classList.add("turning");
 }
-for (const box of document.querySelectorAll(".episode")) box.addEventListener("click", (e) => {
-  const buttons = [...box.querySelectorAll("button")], used = buttons.indexOf(e.target), card = box.closest(".card"), parts = [...card.querySelectorAll(".part")];
+for (const box of document.querySelectorAll             (".episode")) box.addEventListener("click", (e) => {
+  const buttons = [...box.querySelectorAll("button")], target = e.target                     , used = buttons.indexOf(target), card = box.closest             (".card") , parts = partsOf(card);
   if (used < 0) return;
   const way = used ? 1 : -1;
   turn(card, way, () => show(card, parts.findIndex((p) => !p.hidden) + way));
   // At either end the arrow is switched off, and would lose the focus.
-  if (e.target.disabled) buttons[1 - used].focus();
+  if (target.disabled) buttons[1 - used].focus();
 });
-addEventListener("animationend", (e) => { if (e.target.matches(".part")) e.target.closest(".turning")?.classList.remove("turning"); });
+addEventListener("animationend", (e) => { const target = e.target           ; if (target.matches(".part")) target.closest(".turning")?.classList.remove("turning"); });
 function fill() {
-  for (const part of document.querySelectorAll(".part")) {
-    const { story } = part.dataset, before = part.previousElementSibling, box = part.querySelector("details"), all = ENDINGS[story], found = foundOf(story), unlock = part.querySelector(".unlock");
+  for (const part of document.querySelectorAll             (".part")) {
+    const story = part.dataset.story , before = part.previousElementSibling               , box = part.querySelector("details") , all = ENDINGS[story], found = foundOf(story), unlock = part.querySelector             (".unlock"), say = sayOn(part);
     if (unlock) {
-      const lock = closed(part, before), tried = foundOf(before.dataset.story).length;
-      part.querySelector(".about").hidden = lock;
+      const lock = closed(part, before), tried = foundOf(before.dataset.story ).length;
+      part.querySelector             (".about") .hidden = lock;
       unlock.hidden = !lock;
       // Whoever has found another ending is told where to look, but nobody before.
-      unlock.textContent = `Complete ${before.dataset.episode} to unlock.${tried ? ` ${ENDINGS[before.dataset.story].find((e) => e.hint).hint}` : ""}`;
+      unlock.textContent = `${say.unlock(Number(before.dataset.episode))}${tried ? ` ${ENDINGS[before.dataset.story ].find((e) => e.hint)?.hint ?? ""}` : ""}`;
     }
-    part.querySelector(".go").textContent = closed(part, before) ? "" : going(placeOf(story));
+    part.querySelector(".go") .textContent = closed(part, before) ? "" : going(placeOf(story), say);
     const share = 100 * kept(story, "choices").length / CHOICES[story];
     // Rounded down, so that 100% is really all of them, but the first choice already counts.
-    part.querySelector(".made").textContent = `${Math.min(100, share > 0 ? Math.max(1, Math.floor(share)) : 0)}% of choices made`;
-    part.querySelector(".found").textContent = `${found.length} of ${all.length} endings found`;
-    box.querySelector("ul").replaceChildren(...all.map((e) => {
+    part.querySelector(".made") .textContent = say.made(Math.min(100, share > 0 ? Math.max(1, Math.floor(share)) : 0));
+    part.querySelector(".found") .textContent = say.found(found.length, all.length);
+    box.querySelector("ul") .replaceChildren(...all.map((e) => {
       const item = element("li", "", found.includes(e) ? "" : "gap");
-      item.append(...(found.includes(e) ? [element("b", e.name), e.description] : [unknown("Not found yet")]));
+      item.append(...(found.includes(e) ? [element("b", e.name), e.description] : [unknown(say.missing)]));
       return item;
     }));
     box.hidden = !all.length;
   }
   // A book is open at the episode that was played last, if that is not over, or else at the furthest.
   for (const box of document.querySelectorAll(".episode")) {
-    const card = box.closest(".card");
-    const parts = [...card.querySelectorAll(".part")], places = parts.map((p) => placeOf(p.dataset.story)), last = places.reduce((a, b) => (b.at > a.at ? b : a));
-    show(card, last.chapter !== undefined && !last.ending ? places.indexOf(last) : parts.findLastIndex((p) => !closed(p, p.previousElementSibling)));
+    const card = box.closest             (".card") , parts = partsOf(card), places = parts.map((p) => placeOf(p.dataset.story )), last = places.reduce((a, b) => (b.at > a.at ? b : a));
+    show(card, last.chapter !== undefined && !last.ending ? places.indexOf(last) : parts.findLastIndex((p) => !closed(p, p.previousElementSibling               )));
   }
   // Those played last come first. The others stay in the order of their titles.
-  const cards = [...document.querySelectorAll("body > ul > .card")], played = new Map(cards.map((c) => [c, Math.max(...[...c.querySelectorAll(".part")].map((p) => placeOf(p.dataset.story).at))]));
-  document.querySelector("body > ul").append(...cards.sort((a, b) => played.get(b) - played.get(a)));
+  const cards = [...document.querySelectorAll             ("body > ul > .card")], played = new Map(cards.map((c) => [c, Math.max(...partsOf(c).map((p) => placeOf(p.dataset.story ).at))]));
+  document.querySelector("body > ul") .append(...cards.sort((a, b) => played.get(b)  - played.get(a) ));
+}
+/** Shows the stories in one language, and the page itself in it. */
+const languages = document.querySelector                   ("#language");
+function speak(language        ) {
+  const say = wordsOf(language);
+  Object.assign(document.documentElement, { lang: language, dir: say.dir });
+  Object.assign(languages , { value: language, title: say.language, ariaLabel: say.language });
+  for (const card of document.querySelectorAll             ("body > ul > .card")) card.hidden = card.lang !== language;
+}
+if (languages) {
+  const known = [...languages.options].map((o) => o.value);
+  // What was chosen here before, or else the first language that the browser asks for and that has stories.
+  speak([read("language"), ...navigator.languages.map((l) => l.split("-")[0]), known[0]].find((l) => known.includes(l )) );
+  languages.addEventListener("change", () => {
+    speak(languages.value);
+    try { localStorage.setItem("wayword:language", languages.value); } catch { /* private browsing */ }
+  });
 }
 // Also when coming back from a story with the browser's back button, which may not load the page again.
 fill();
 addEventListener("pageshow", (e) => {
   if (e.persisted) { fill(); const { classList } = document.body; classList.remove("coming"); void document.body.offsetWidth; classList.add("coming"); }
 });
+
 </script>
 </body>
 </html>
